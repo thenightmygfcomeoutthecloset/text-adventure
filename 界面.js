@@ -188,6 +188,7 @@
       return continueGame();
     },
     async saveApiKey() {
+      if (await serverModelAvailability !== null) return;
       const input = document.getElementById("api-key-input");
       const key = input.value.trim();
       if (!key) {

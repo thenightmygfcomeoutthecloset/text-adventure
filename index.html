@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="异界卷 - AI驱动的自由文字冒险游戏">
 <meta name="theme-color" content="#F6F7F2">
+<meta name="app-model-mode" content="auto">
 <link rel="icon" href="assets/ui/app_icon.png">
 <meta property="og:title" content="异界卷 · 文字冒险">
 <meta property="og:description" content="AI驱动的自由文字冒险">
@@ -38,7 +39,7 @@
       <button type="button" class="ghost" data-ui-action="start-resume" hidden>继续上次冒险</button>
       <button type="button" class="app-text-button" data-ui-action="profile">账号与模型设置</button>
     </div>
-    <p class="version-tag">v0.8.1「移动界面」</p>
+    <p class="version-tag">v0.8.2「在线试玩」</p>
   </div>
 </section>
 
@@ -94,7 +95,8 @@
 <div class="app-section-title"><h2>设置</h2></div>
 <details class="app-card app-account-controls" id="app-account-settings">
 <summary>账户与模型设置</summary>
-    <div class="settings-section settings-section-api">
+    <p class="api-hint" id="hosted-model-status" hidden></p>
+    <div class="settings-section settings-section-api" id="local-model-settings" hidden>
       <label for="api-key-input" class="visually-hidden">API 密钥</label>
       <input type="password" id="api-key-input" placeholder="输入 DeepSeek API 密钥" autocomplete="off" class="api-key-input">
       <p class="api-hint">密钥保存在本设备，在调用 DeepSeek 时使用。</p><button type="button" class="ghost" data-ui-action="save-model-key">保存模型设置</button>
@@ -392,8 +394,8 @@
 
 <div id="achievement-popup" class="achievement-popup hidden" role="alert" aria-live="polite"></div>
 <script src="数据.js?v=0.7.5"></script>
-<script src="游戏.js?v=0.8.0"></script>
-<script src="界面.js?v=0.8.1"></script>
+<script src="游戏.js?v=0.8.2"></script>
+<script src="界面.js?v=0.8.2"></script>
 <script src="世界库.js?v=0.8.1"></script>
 <script src="阅读界面.js?v=0.8.1"></script>
 </body>

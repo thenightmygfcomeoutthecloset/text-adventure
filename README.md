@@ -1,11 +1,18 @@
 # 异界卷 · 文字冒险
 
-> 当前版本：v0.8.1「界面逐屏对齐」
-> 线上体验（GitHub Pages）：https://thenightmygfcomeoutthecloset.github.io/text-adventure/
+> 当前版本：v0.8.2「在线试玩」
+> 线上体验（Vercel）：https://yijiejuan.vercel.app/
+> 静态旧版（GitHub Pages）：https://thenightmygfcomeoutthecloset.github.io/text-adventure/
 
-纯静态前端自由文字冒险游戏。AI 叙事引擎由 DeepSeek Chat API 驱动，支持 Supabase 云端账号跨端同步存档与离线游客模式。
+自由文字冒险游戏。AI 叙事引擎由 DeepSeek API 驱动，支持 Supabase 账号跨端同步存档与游客本机存档。
 
 ---
+
+## v0.8.2 在线试玩
+
+- Vercel 版可直接进入首页、创建角色并试玩。浏览器通过同源的 `/api/chat` 接收流式剧情。
+- 在 Vercel 项目为 Production 配置敏感环境变量 `DEEPSEEK_API_KEY`，保存后重新部署。Vercel 按 `vercel.json` 构建试玩页面和服务端函数。
+- 直接从其他静态站点托管源码时，沿用本机配置 DeepSeek 密钥的方式。
 
 ## v0.8.1 界面逐屏对齐
 

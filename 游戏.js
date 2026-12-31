@@ -1028,7 +1028,7 @@ function serializeState() {
 
 function deserializeState(save) {
   state.apiKey = '';
-  _loadApiKey().then(function(k) { if (k) state.apiKey = k; }).catch(function(e) { console.warn('Failed to load API key', e); });
+  restoreLocalModelKey().then(function(k) { if (k) state.apiKey = k; });
   state.worldGenre = save.worldGenre || '';
   state.customWorldDesc = save.customWorldDesc || '';
   state.playerName = save.playerName || '';
@@ -1281,7 +1281,10 @@ function selectFrequency(freq) {
   worldScreen.addEventListener('transitionend', applyFreqGrids, { once: true });
 }
 
-function goToFreqScreen() {
+async function goToFreqScreen() {
+  const available = await serverModelAvailability;
+  if (available === true) { showScreen('freq'); return; }
+  if (available === false) { toast(MODEL_UNAVAILABLE, 'error'); return; }
   const key = document.getElementById('api-key-input')?.value.trim();
   if (!key) { toast('请先输入 DeepSeek API 密钥', 'error'); return; }
   state.apiKey = key;
@@ -1763,15 +1766,20 @@ async function aiGenerateCharacter() {
 async function startNewGame() {
   if (state.screen !== 'char') return;
   ensureIdentity();
-  var inputKey = document.getElementById('api-key-input').value.trim();
-  var apiKey = inputKey || state.apiKey;
-  if (!apiKey) apiKey = await _loadApiKey().catch(() => '');
+  const available = await serverModelAvailability;
   if (state.screen !== 'char') return;
-  if (!apiKey) { toast('请先在个人中心配置 DeepSeek API 密钥', 'error'); return; }
-  if (inputKey && inputKey !== state.apiKey) {
-    _saveApiKey(inputKey).catch(() => {});
+  if (available === false) { toast(MODEL_UNAVAILABLE, 'error'); return; }
+  let apiKey = '';
+  if (available === null) {
+    const inputKey = document.getElementById('api-key-input').value.trim();
+    apiKey = inputKey || state.apiKey || await restoreLocalModelKey();
+    if (state.screen !== 'char') return;
+    if (!apiKey) { toast(LOCAL_KEY_REQUIRED, 'error'); return; }
+    if (inputKey && inputKey !== state.apiKey) {
+      _saveApiKey(inputKey).catch(() => {});
+    }
+    state.apiKey = apiKey;
   }
-  state.apiKey = apiKey;
 
   var playerName = '';
   var nameEl = document.getElementById('player-name-input');
@@ -1901,7 +1909,8 @@ async function startNewGame() {
     renderFullHistory();
     saveState();
   } catch (err) {
-    narrativeArea.innerHTML = '<div class="narrative-entry"><div class="world-response" style="color:#c47a7a;">世界之门暂时无法打开……请检查 API 密钥是否正确。</div></div>';
+    const errorText = available === true ? err.message : '请检查 API 密钥或网络连接。';
+    narrativeArea.innerHTML = `<div class="narrative-entry"><div class="world-response" style="color:#c47a7a;">世界之门暂时无法打开。${escapeHtml(errorText)}</div></div>`;
     console.error(err);
   }
 
@@ -2139,6 +2148,39 @@ async function callWithRetry(fn, maxRetries = 2) {
   throw lastError;
 }
 
+const SERVER_CHAT_URL = '/api/chat';
+const MODEL_UNAVAILABLE = '模型服务暂时不可用，请稍后再试。';
+const LOCAL_KEY_REQUIRED = '请先在个人中心配置 DeepSeek API 密钥';
+
+async function checkServerModelAvailability() {
+  const hosted = document.querySelector('meta[name="app-model-mode"]')?.content === 'hosted';
+  if (!['http:', 'https:'].includes(location.protocol) || location.hostname.endsWith('.github.io')) {
+    return hosted ? false : null;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+  try {
+    const response = await fetch(SERVER_CHAT_URL, { cache: 'no-store', signal: controller.signal });
+    if (response.ok && response.headers.get('Content-Type')?.includes('application/json')) {
+      const { available } = await response.json();
+      if (typeof available === 'boolean') return available;
+    }
+  } catch (error) {
+    // Standalone copies may be served without an API route.
+  } finally {
+    clearTimeout(timeout);
+  }
+  return hosted ? false : null;
+}
+
+const serverModelAvailability = checkServerModelAvailability();
+
+async function restoreLocalModelKey() {
+  if (await serverModelAvailability !== null) return '';
+  return _loadApiKey().catch(() => '');
+}
+
 async function callAPI(messages, onStream) {
   abortPendingRequest();
   const controller = new AbortController();
@@ -2146,62 +2188,79 @@ async function callAPI(messages, onStream) {
   const timeoutId = setTimeout(() => controller.abort(), 90000);
 
   try {
-    const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+    const available = await serverModelAvailability;
+    if (available === false) throw new Error(MODEL_UNAVAILABLE);
+
+    const headers = { 'Content-Type': 'application/json' };
+    const stream = available === null || typeof onStream === 'function';
+    let url = SERVER_CHAT_URL;
+    let payload = { messages, stream };
+    if (available === null) {
+      const key = state.apiKey || await restoreLocalModelKey();
+      if (!key) throw new Error(LOCAL_KEY_REQUIRED);
+      url = 'https://api.deepseek.com/v1/chat/completions';
+      headers.Authorization = `Bearer ${key}`;
+      payload = { ...payload, model: 'deepseek-flash', thinking: { type: 'disabled' }, temperature: 0.8, max_tokens: 2048, top_p: 0.9 };
+    }
+
+    const response = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${state.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'deepseek-chat',
-        messages: messages,
-        stream: true,
-        temperature: 0.8,
-        max_tokens: 2048,
-        top_p: 0.9,
-      }),
+      headers,
+      body: JSON.stringify(payload),
       signal: controller.signal,
     });
 
-  if (!response.ok) {
-    const errText = await response.text();
-    if (response.status === 401) throw new Error('API密钥无效');
-    if (response.status === 402) throw new Error('账户余额不足');
-    if (response.status === 429) throw new Error('请求过于频繁，请稍后再试');
-    throw new Error(`API错误 (${response.status}): ${errText}`);
-  }
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let fullResponse = '';
-  let buffer = '';
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop(); // keep incomplete line in buffer
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed || !trimmed.startsWith('data: ')) continue;
-      const data = trimmed.slice(6);
-      if (data === '[DONE]') continue;
-
-      try {
-        const parsed = JSON.parse(data);
-        const content = parsed.choices?.[0]?.delta?.content;
-        if (content) {
-          fullResponse += content;
-          if (onStream) onStream(fullResponse);
-        }
-      } catch (e) { /* skip malformed chunks */ }
+    if (!response.ok) {
+      if (available === true) {
+        const failure = await response.json().catch(() => null);
+        throw new Error(failure?.error?.message || MODEL_UNAVAILABLE);
+      }
+      const errText = await response.text();
+      if (response.status === 401) throw new Error('API密钥无效');
+      if (response.status === 402) throw new Error('账户余额不足');
+      if (response.status === 429) throw new Error('请求过于频繁，请稍后再试');
+      throw new Error(`API错误 (${response.status}): ${errText}`);
     }
-  }
 
-  return fullResponse;
+    if (!stream) {
+      const data = await response.json();
+      const content = data?.choices?.[0]?.message?.content;
+      if (typeof content !== 'string' || !content.trim()) throw new Error(MODEL_UNAVAILABLE);
+      return content;
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let fullResponse = '';
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop(); // Keep the incomplete line for the next chunk.
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data: ')) continue;
+        const data = trimmed.slice(6);
+        if (data === '[DONE]') continue;
+
+        try {
+          const parsed = JSON.parse(data);
+          const content = parsed.choices?.[0]?.delta?.content;
+          if (content) {
+            fullResponse += content;
+            if (onStream) onStream(fullResponse);
+          }
+        } catch (error) { /* Skip malformed chunks. */ }
+      }
+    }
+
+    if (available === true && !fullResponse.trim()) throw new Error(MODEL_UNAVAILABLE);
+    return fullResponse;
   } catch (e) {
     if (e.name === 'AbortError') {
       if (_activeAbortController === controller) {
@@ -3981,19 +4040,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Check for saved game on load (scoped to current identity)
   refreshTitleButtons();
-  // Also restore saved API key if any
-  _loadApiKey().then(function(k) {
-    if (k) {
-      state.apiKey = k;
-      var apiInput = document.getElementById('api-key-input');
-      if (apiInput && !apiInput.value) apiInput.value = k;
-    }
-  }).catch(function(e) { console.error('Failed to load API key', e); });
 
   // Add narrative-end marker
   const endMarker = document.createElement('div');
   endMarker.id = 'narrative-end';
   document.getElementById('narrative-area').appendChild(endMarker);
+
+  const available = await serverModelAvailability;
+  if (available === null) {
+    document.getElementById('local-model-settings').hidden = false;
+    const key = await restoreLocalModelKey();
+    const input = document.getElementById('api-key-input');
+    if (key && !state.apiKey && !input.value) {
+      state.apiKey = key;
+      input.value = key;
+    }
+  } else {
+    const status = document.getElementById('hosted-model-status');
+    status.textContent = available ? '当前使用内置的 DeepSeek 模型。' : MODEL_UNAVAILABLE;
+    status.hidden = false;
+    if (available && state.screen === 'title') showScreen('home');
+  }
 });
 
 // ═══════════════════ EXPORT STORY ═══════════════════

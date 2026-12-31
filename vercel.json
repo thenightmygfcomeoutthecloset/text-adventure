@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node scripts/build-vercel.cjs",
+  "outputDirectory": "vercel-public",
+  "functions": {
+    "api/chat.js": {
+      "maxDuration": 90,
+      "supportsCancellation": true
+    }
+  }
+}
