@@ -400,3 +400,115 @@ html, body { width: 100%; max-width: 100%; overflow: hidden; }
 #input-area, #input-dock { min-width: 0; }
 #command-input { flex: 1 1 0; }
 #stats-bar, #stats-items { min-width: 0; flex-wrap: wrap; }
+
+/* Page rhythm from the 360 × 800 mobile handoff. */
+:root { --app-width: 440px; --app-gutter: 20px; }
+.app-page-content { gap: 12px; padding-top: max(33px, env(safe-area-inset-top)); }
+.app-header { min-height: 55px; }
+.app-header h1 { font-size: 24px; }
+.app-header .app-back { width: 36px; margin-left: -6px; }
+.app-section-title { min-height: 36px; align-items: end; }
+.app-launch {
+  gap: 16px;
+  align-content: start;
+  padding-top: max(57px, env(safe-area-inset-top));
+}
+.app-launch-title { margin-top: 16px; }
+.app-launch-title h1 { font-size: 34px; }
+.app-launch-cover { height: clamp(206px, 45dvh, 360px); }
+.app-launch .app-text-button { min-height: 30px; }
+.app-launch .version-tag { margin-top: -10px; }
+#home-screen .app-hero { min-height: 239px; align-items: center; }
+#home-screen .app-hero h2 { font-size: 29px; }
+#home-screen .app-world-tile img { height: 79px; }
+#home-screen .app-progress .app-list-row { min-height: 67px; }
+#home-screen .app-progress .app-row-thumb { width: 58px; height: 50px; }
+.app-archive-hero { min-height: 185px; }
+.app-archive-hero h2 { font-size: 29px; }
+.app-archive-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.app-archive-actions button:disabled { opacity: .63; }
+.app-save-notice { background: var(--app-pale); padding: 16px; border: 0; }
+.app-save-notice p { font-size: 13px; color: var(--text-dim); margin-top: 3px; }
+.app-manage-slots { width: 100%; min-height: 45px; }
+#save-detail-screen .app-page-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+#save-detail-screen .app-world-cover { height: 152px; flex: none; }
+#save-detail-screen .app-detail-actions { margin-top: auto; padding-top: 12px; }
+#app-save-event p { margin-top: 6px; }
+#app-account-settings > summary,
+#char-create-section > summary {
+  cursor: pointer;
+  color: var(--text-bright);
+  font-weight: 700;
+  padding: 4px 0 6px;
+}
+#profile-screen .app-account-card { padding: 16px; }
+
+#char-screen {
+  padding-top: max(33px, env(safe-area-inset-top));
+}
+#char-screen .settings-container {
+  min-height: calc(100dvh - 57px);
+  gap: 12px;
+}
+#app-character-intro h2 {
+  margin: 10px 0 8px;
+  text-align: start;
+  font: 750 30px/1.24 var(--font-ui);
+  letter-spacing: normal;
+  color: var(--text-bright);
+  text-shadow: none;
+}
+.app-character-identities, .app-character-name {
+  display: grid;
+  gap: 8px;
+}
+.app-identity-row {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  gap: 12px;
+  min-height: 71px;
+  padding: 12px;
+  color: var(--text-bright);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: 14px/1.45 var(--font-ui);
+  cursor: pointer;
+}
+.app-identity-row[aria-pressed="true"] { background: var(--app-pale); border-color: var(--accent); }
+.app-identity-indicator {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  flex: none;
+}
+.app-identity-row[aria-pressed="true"] .app-identity-indicator {
+  box-shadow: inset 0 0 0 3px var(--app-pale);
+  background: var(--accent);
+}
+.app-identity-row .app-row-thumb { width: 44px; height: 44px; margin-inline-start: auto; }
+.app-character-name label { font-size: 12px; font-weight: 700; }
+.app-character-name input {
+  min-height: 45px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-bright);
+  background: var(--bg-panel);
+  font: 16px var(--font-ui);
+}
+#char-create-section:not([open]) { padding-block: 8px; }
+#char-create-section .app-reading-copy { margin-bottom: 10px; font-size: 13px; }
+#char-screen .app-create-start { margin-top: auto; width: 100%; max-width: none; }
+
+.app-tabbar {
+  min-height: calc(78px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}

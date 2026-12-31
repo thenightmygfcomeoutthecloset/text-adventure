@@ -1309,7 +1309,7 @@ function showScreen(name) {
 
   if (name === 'game') {
     updateStatsBar();
-    document.getElementById('command-input').focus();
+    document.getElementById('command-input').focus({ preventScroll: true });
     // Scroll-aware stats bar: hide when reading, show when scrolling up
     var narrativeArea = document.getElementById('narrative-area');
     var statsBar = document.getElementById('stats-bar');
@@ -1934,7 +1934,7 @@ async function continueGame(preferredSource) {
   showScreen('game');
   renderFullHistory();
   resetSuggestions();
-  document.getElementById('command-input').focus();
+  document.getElementById('command-input').focus({ preventScroll: true });
 }
 
 // ═══════════════════ SYSTEM PROMPT ═══════════════════
@@ -2673,7 +2673,7 @@ async function loadLastSave() {
     resetSuggestions();
     updateStatsBar();
     if (document.getElementById('command-input')) {
-      document.getElementById('command-input').focus();
+      document.getElementById('command-input').focus({ preventScroll: true });
     }
   } else {
     toast('没有找到有效存档或角色已终结', 'error');
@@ -3651,7 +3651,7 @@ async function loadSlot(n, preferredSource) {
     resetSuggestions();
     updateStatsBar();
     if (document.getElementById('command-input')) {
-      document.getElementById('command-input').focus();
+      document.getElementById('command-input').focus({ preventScroll: true });
     }
     if (source === 'cloud') toast('已从云端读取槽位 ' + slotNum);
     else toast('已读取本地槽位 ' + slotNum);
@@ -3924,7 +3924,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Enter key on settings inputs
   document.getElementById('player-name-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') startNewGame();
+    if (e.key === 'Enter') {
+      if (window.YijieGame) window.YijieGame.startCharacter();
+      else startNewGame();
+    }
   });
 
   // Init local identity
