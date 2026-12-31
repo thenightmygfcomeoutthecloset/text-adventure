@@ -2,10 +2,10 @@
 <html lang="zh-CN" style="overflow-x: hidden;">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="异界卷 - AI驱动的自由文字冒险游戏">
-<meta name="theme-color" content="#0d0c14">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📖</text></svg>">
+<meta name="theme-color" content="#F6F7F2">
+<link rel="icon" href="assets/ui/app_icon.png">
 <meta property="og:title" content="异界卷 · 文字冒险">
 <meta property="og:description" content="AI驱动的自由文字冒险">
 
@@ -14,7 +14,8 @@
 <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
 
 <title>异界卷 · 文字冒险</title>
-<link rel="stylesheet" href="样式.css?v=0.7.5">
+<link rel="stylesheet" href="样式.css?v=0.8.0">
+<link rel="stylesheet" href="界面.css?v=0.8.0">
 </head>
 <body>
 <noscript>
@@ -25,56 +26,95 @@
 
 <main id="main-content">
 <!-- ═══════════════════ TITLE SCREEN ═══════════════════ -->
-<section id="title-screen" class="screen active">
-  <div class="title-main">
-    <h1>异 界 卷</h1>
-    <p class="subtitle">自 由 文 字 冒 险</p>
-    <p class="version-tag">v0.7.5「A11y重构」</p>
+<section id="title-screen" class="screen app-page active">
+  <div class="app-page-content app-launch">
+    <div class="app-brand"><img src="assets/ui/app_icon.png" width="48" height="48" alt=""><span>异界卷</span></div>
+    <div class="app-launch-title"><h1>世界不止一种<br>故事由你决定</h1><p>多题材互动小说与文本冒险</p></div>
+    <img class="app-launch-cover" src="assets/ui/home_hero.jpg" alt="群山云海中的亭台">
+    <div class="app-actions">
+      <button type="button" class="app-primary" data-ui-action="home">进入异界卷</button>
+      <button type="button" class="ghost" data-ui-action="profile">账号与模型设置</button>
+    </div>
+    <p class="version-tag">v0.8.0「移动界面」</p>
   </div>
-  <div class="title-actions">
+</section>
+
+<section id="home-screen" class="screen app-page hidden" inert><div class="app-page-content"><header class="app-header"><h1>异界卷</h1><button type="button" class="app-icon-button" data-ui-action="archive"><img src="assets/ui/adventure_manage_saves.png" class="app-icon" alt="" width="24" height="24"><span class="visually-hidden">存档与记录</span></button></header>
+<div class="app-hero">
+  <img src="assets/ui/home_hero.jpg" alt="">
+  <div class="app-hero-copy"><p>互动小说与文本冒险</p><h2>世界不止一种<br>故事由你决定</h2><button type="button" class="app-primary" data-ui-action="library">选择世界</button></div>
+</div>
+<div class="app-section-title"><h2>继续你的故事</h2><button type="button" class="app-text-button" data-ui-action="archive">全部存档 ›</button></div>
+<div class="app-progress" data-ui-overview="home"></div>
+<div class="app-section-title"><h2>探索不同世界</h2><button type="button" class="app-text-button" data-ui-action="library">全部题材 ›</button></div>
+<div class="app-featured">
+  <button type="button" class="app-world-tile" data-ui-action="inspect-world" data-genre="奇幻仙侠"><img src="assets/ui/world_cloud.jpg" alt=""><strong>奇幻仙侠</strong><small>灵气 / 宗门 / 飞升</small></button>
+  <button type="button" class="app-world-tile" data-ui-action="inspect-world" data-genre="赛博朋克"><img src="assets/ui/world_neon.jpg" alt=""><strong>赛博朋克</strong><small>义体 / 企业 / 霓虹</small></button>
+</div>
+</div></section>
+<section id="archive-screen" class="screen app-page hidden" inert><div class="app-page-content"><header class="app-header"><h1>我的冒险</h1></header>
+<div class="app-hero app-archive-hero">
+  <img src="assets/ui/world_cloud.jpg" alt="">
+  <div class="app-hero-copy"><p>继续你的故事</p><h2 id="app-archive-title">我的冒险</h2><p id="app-archive-subtitle">从已有进度出发，或开启一段新故事。</p></div>
+</div>
+<div class="app-actions app-archive-actions">
+    <button class="ghost" id="btn-continue" data-ui-action="continue" style="display: none;">继续冒险</button>
+    <button class="ghost" id="btn-load-slot" data-ui-action="manage-saves" style="display: none;">管理存档</button>
+<button type="button" class="app-primary" data-ui-action="library">去世界库</button>
+</div>
+<div class="app-section-title"><h2>最近存档</h2><button type="button" class="app-text-button" data-ui-action="manage-saves">管理存档 ›</button></div>
+<div class="app-list" id="app-save-list" aria-live="polite"></div>
+</div></section>
+<section id="profile-screen" class="screen app-page hidden" inert><div class="app-page-content"><header class="app-header"><h1>个人中心</h1></header>
+<div class="app-card app-account-card"><img src="assets/ui/reader_character.png" class="app-icon" alt="" width="24" height="24"><div><h2 id="app-profile-name">行者</h2><p id="app-profile-status">本机账户</p></div></div>
+<div class="app-section-title"><h2>我的内容</h2></div>
+<div class="app-list">
+<button type="button" class="app-list-row" data-ui-action="favorites"><img src="assets/ui/world_favorite.png" class="app-icon" alt="" width="24" height="24"><span>我的收藏</span><span class="app-count" id="app-favorite-count"></span><span aria-hidden="true">›</span></button><button type="button" class="app-list-row" data-ui-action="manage-saves"><img src="assets/ui/adventure_manage_saves.png" class="app-icon" alt="" width="24" height="24"><span>存档管理</span><span aria-hidden="true">›</span></button>
+</div>
+<div class="app-card app-account-controls">
+<h2>账户与模型</h2>
     <div class="settings-section settings-section-api">
       <label for="api-key-input" class="visually-hidden">API 密钥</label>
-      <input type="password" id="api-key-input" placeholder="输入你的 DeepSeek API 密钥" autocomplete="off" class="api-key-input">
-      <p class="api-hint">密钥仅保存在你的本地浏览器中，不会上传至任何服务器</p>
+      <input type="password" id="api-key-input" placeholder="输入 DeepSeek API 密钥" autocomplete="off" class="api-key-input">
+      <p class="api-hint">密钥保存在本设备，在调用 DeepSeek 时使用。</p><button type="button" class="ghost" data-ui-action="save-model-key">保存模型设置</button>
     </div>
 
     <!-- Auth Section -->
     <div id="auth-section" class="auth-section">
       <div id="auth-logged-out" class="auth-buttons-row">
-        <button id="btn-guest" class="btn-guest" onclick="guestLogin()">👤 游客登录</button>
-        <button id="btn-show-login" class="ghost" onclick="showLoginModal()">📧 登录 / 注册</button>
+        <button id="btn-guest" class="btn-guest" onclick="guestLogin()">使用游客账户</button>
+        <button id="btn-show-login" class="ghost" onclick="showLoginModal()">登录 / 注册</button>
       </div>
       <div id="auth-logged-in" class="auth-status hidden">
         <span class="auth-user-icon">👤</span>
         <span id="auth-user-email" class="auth-user-email" aria-live="polite"></span>
-        <button id="btn-cloud-upgrade" class="ghost" onclick="showLoginModal()" style="display:none">☁️ 登录/同步</button>
+        <button id="btn-cloud-upgrade" class="ghost" onclick="showLoginModal()" style="display:none">登录并开启同步</button>
         <button id="btn-signout" class="ghost" onclick="signOut()">退出</button>
       </div>
     </div>
 
-    <!-- Login Modal Overlay -->
-    <div id="login-modal" class="login-modal hidden" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
-      <div class="login-modal-bg" onclick="closeLoginModal()"></div>
-      <div class="login-modal-panel">
-        <button class="login-modal-close" aria-label="关闭" onclick="closeLoginModal()">✕</button>
-        <h3 id="login-modal-title" class="login-modal-title">登录 / 注册</h3>
-        <p class="login-modal-hint">支持手机号或邮箱，数据云端同步</p>
-        <label for="auth-email" class="visually-hidden">手机号或邮箱</label>
-        <input type="text" id="auth-email" placeholder="请输入手机号 / 邮箱" autocomplete="off" class="auth-input">
-        <label for="auth-password" class="visually-hidden">密码</label>
-        <input type="password" id="auth-password" placeholder="请输入密码（至少6位）" autocomplete="current-password" class="auth-input">
-        <div class="auth-buttons">
-          <button id="btn-signin" onclick="handleSignIn()">登 录</button>
-          <button id="btn-signup" class="ghost" onclick="handleRegister()">注 册</button>
-        </div>
-      </div>
-    </div>
 
-    <button onclick="goToFreqScreen()">开 启 新 篇</button>
-    <button class="ghost" id="btn-continue" onclick="continueGame()" style="display: none;">继续未完成的冒险</button>
-    <button class="ghost" id="btn-load-slot" onclick="showSaveManager()" style="display: none;">读取存档</button>
-  </div>
-</section>
+</div>
+</div></section>
+<section id="world-detail-screen" class="screen app-page hidden" inert><div class="app-page-content"><header class="app-header"><button type="button" class="app-back" aria-label="返回" data-ui-action="back-world-detail">‹</button><h1>世界详情</h1><button type="button" class="app-icon-button" data-ui-action="favorite"><img src="assets/ui/world_favorite.png" class="app-icon" alt="" width="24" height="24"><span class="visually-hidden">收藏世界</span></button></header>
+<div class="app-world-cover" id="app-world-detail-cover"><img src="assets/ui/world_cloud.jpg" alt=""></div>
+<p class="app-pill" id="app-world-detail-label"></p>
+<h2 class="app-display" id="app-world-detail-title"></h2>
+<p class="app-reading-copy" id="app-world-detail-summary"></p>
+<div class="app-section-title"><h2>冒险设定</h2></div>
+<dl class="app-facts"><div><dt>故事类型</dt><dd>自由文本冒险</dd></div><div><dt>行动方式</dt><dd>自由输入与建议行动</dd></div><div><dt>回合反馈</dt><dd>剧情与角色状态</dd></div></dl>
+<div class="app-actions">
+<button type="button" class="app-primary" data-ui-action="choose-world">创建角色</button><button type="button" class="ghost app-favorite-label" data-ui-action="favorite">收藏世界</button></div></div></section>
+<section id="favorites-screen" class="screen app-page hidden" inert><div class="app-page-content"><header class="app-header"><button type="button" class="app-back" aria-label="返回" data-ui-action="profile">‹</button><h1>我的收藏</h1></header>
+<div class="app-list" id="app-favorite-list" aria-live="polite"></div>
+</div></section>
+<section id="save-detail-screen" class="screen app-page hidden" inert><div class="app-page-content"><header class="app-header"><button type="button" class="app-back" aria-label="返回" data-ui-action="archive">‹</button><h1>存档详情</h1></header>
+<div class="app-world-cover" id="app-save-cover"><img src="assets/ui/world_cloud.jpg" alt=""></div>
+<p class="app-pill" id="app-save-type"></p>
+<h2 class="app-display" id="app-save-title"></h2>
+<dl class="app-facts" id="app-save-facts"></dl>
+<div class="app-actions"><button type="button" class="app-primary" data-ui-action="read-save">从存档继续</button></div>
+</div></section>
 
 <!-- ═══════════════════ FREQ SCREEN ═══════════════════ -->
 <section id="freq-screen" class="screen hidden">
@@ -106,12 +146,23 @@
 </section>
 
 <!-- ═══════════════════ WORLD SCREEN ═══════════════════ -->
-<section id="world-screen" class="screen hidden">
+<section id="world-screen" class="screen app-library hidden" inert>
   <div class="settings-container">
-    <h2>选 择 世 界</h2>
-
+    <header class="app-header"><h1>世界库</h1></header>
+    <form class="app-search" id="app-library-search" role="search">
+      <img class="app-icon" src="assets/ui/library_search.png" alt="" width="24" height="24">
+      <label for="app-world-query" class="visually-hidden">搜索世界或题材</label>
+      <input id="app-world-query" type="search" placeholder="搜索世界、题材或关键词">
+      <button type="submit">搜索</button>
+    </form>
+    <div class="app-genre-tabs" aria-label="题材类型">
+      <button type="button" data-ui-action="filter-worlds" data-filter="all" aria-pressed="true">全部</button>
+      <button type="button" data-ui-action="filter-worlds" data-filter="male" aria-pressed="false">男频</button>
+      <button type="button" data-ui-action="filter-worlds" data-filter="female" aria-pressed="false">女频</button>
+    </div>
     <div class="settings-section">
-      <h3 id="world-freq-label">选择一个世界</h3>
+      <h2 id="world-freq-label" class="app-section-title">推荐世界</h2>
+      <p id="app-world-empty" class="hidden" role="status">未找到符合条件的题材，试试其它关键词。</p>
       <div class="genre-grid" id="grid-male" style="display: none;">
         <button class="genre-card" data-genre="奇幻仙侠"><div class="icon">🏔️</div><div class="name">奇幻仙侠</div><div class="desc">灵气·功法·宗门·飞升</div></button>
         <button class="genre-card" data-genre="传统玄幻"><div class="icon">🔥</div><div class="name">传统玄幻</div><div class="desc">斗气·血脉·逆袭·诸天</div></button>
@@ -144,11 +195,12 @@
         <button class="genre-card" data-genre="双男主"><div class="icon">🤝</div><div class="name">双男主</div><div class="desc">强强·宿敌·守护·并肩</div></button>
         <button class="genre-card" data-genre="马甲"><div class="icon">🎭</div><div class="name">马甲</div><div class="desc">隐藏·反差·揭穿·震撼</div></button>
       </div>
+      <h2 class="app-section-title" id="app-world-creative">创作入口</h2>
       <div class="genre-grid" id="tab-common-world">
         <button class="genre-card" data-genre="穿越小说"><div class="icon">📖</div><div class="name">穿越小说</div><div class="desc">上传小说·AI解析·穿入书中</div></button>
         <button class="genre-card" data-genre="自定义"><div class="icon">✍️</div><div class="name">自定义</div><div class="desc">书写你自己的世界</div></button>
       </div>
-      <button class="btn-random-all mt-8" onclick="randomWorld()">🎲 随机世界</button>
+      <button type="button" class="btn-random-all mt-8" data-ui-action="random-world">随机世界</button>
       
       <label for="custom-world-desc" class="visually-hidden">自定义世界描述</label>
       <textarea id="custom-world-desc" class="hidden" placeholder="描述你想要的世界：时代背景、力量体系、种族、科技水平、氛围基调……越详细越好。"></textarea>
@@ -168,15 +220,15 @@
       </div>
     </div>
 
-    <button class="btn-primary" onclick="goToCharScreen()">下 一 步</button>
-    <button class="btn-back" onclick="showScreen('freq')">← 返回选择频段</button>
+    <button type="button" id="app-custom-back" class="btn-back hidden" data-ui-action="library">返回题材列表</button>
+    <button id="app-custom-next" class="btn-primary hidden" onclick="goToCharScreen()">继续创建角色</button>
   </div>
 </section>
 
 <!-- ═══════════════════ CHARACTER SCREEN ═══════════════════ -->
 <section id="char-screen" class="screen hidden">
   <div class="settings-container">
-    <h2>角 色 创 建</h2>
+    <header class="app-header"><button type="button" class="app-back" data-ui-action="back-to-world" aria-label="返回世界详情">‹</button><h1>角色创建</h1></header>
 
     <div class="settings-section" id="char-create-section">
       <h3>▍塑造你的化身</h3>
@@ -213,13 +265,17 @@
       <button class="btn-random-all" onclick="randomAllAttributes()">🎲 一键随机角色</button>
     </div>
 
-    <button class="btn-primary" onclick="startNewGame()">踏 入 世 界</button>
-    <button class="btn-back" onclick="showScreen('world')">← 返回</button>
+    <button class="btn-primary" onclick="startNewGame()">进入新冒险</button>
   </div>
 </section>
 
 <!-- ═══════════════════ GAME SCREEN ═══════════════════ -->
 <section id="game-screen" class="screen hidden">
+  <header class="app-reader-header">
+    <button type="button" data-ui-action="archive" aria-label="返回我的冒险">‹</button>
+    <h1 id="app-reader-title">互动阅读</h1>
+    <button type="button" data-ui-action="inventory" aria-label="行囊"><img src="assets/ui/character_inventory.png" alt="" width="24" height="24"></button>
+  </header>
   <nav id="stats-bar" aria-label="游戏状态">
     <div id="stats-items"></div>
     <div id="location-tag"></div>
@@ -257,6 +313,31 @@
 </section>
 
 </main>
+<nav class="app-tabbar" aria-label="主要导航" hidden>
+  <button type="button" data-ui-action="home" data-ui-nav="home"><img class="app-tab-default" src="assets/ui/tab_home_default.png" alt="" width="34" height="34"><img class="app-tab-active" src="assets/ui/tab_home_active.png" alt="" width="34" height="34"><span>首页</span></button>
+  <button type="button" data-ui-action="library" data-ui-nav="world"><img class="app-tab-default" src="assets/ui/tab_library_default.png" alt="" width="34" height="34"><img class="app-tab-active" src="assets/ui/tab_library_active.png" alt="" width="34" height="34"><span>世界</span></button>
+  <button type="button" data-ui-action="archive" data-ui-nav="archive"><img class="app-tab-default" src="assets/ui/tab_adventure_default.png" alt="" width="34" height="34"><img class="app-tab-active" src="assets/ui/tab_adventure_active.png" alt="" width="34" height="34"><span>冒险</span></button>
+  <button type="button" data-ui-action="profile" data-ui-nav="profile"><img class="app-tab-default" src="assets/ui/tab_profile_default.png" alt="" width="34" height="34"><img class="app-tab-active" src="assets/ui/tab_profile_active.png" alt="" width="34" height="34"><span>我的</span></button>
+</nav>
+
+    <!-- Login Modal Overlay -->
+    <div id="login-modal" class="login-modal hidden" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+      <div class="login-modal-bg" onclick="closeLoginModal()"></div>
+      <div class="login-modal-panel">
+        <button class="login-modal-close" aria-label="关闭" onclick="closeLoginModal()">✕</button>
+        <h3 id="login-modal-title" class="login-modal-title">登录 / 注册</h3>
+        <p class="login-modal-hint">支持手机号或邮箱，数据云端同步</p>
+        <label for="auth-email" class="visually-hidden">手机号或邮箱</label>
+        <input type="text" id="auth-email" placeholder="请输入手机号 / 邮箱" autocomplete="off" class="auth-input">
+        <label for="auth-password" class="visually-hidden">密码</label>
+        <input type="password" id="auth-password" placeholder="请输入密码（至少6位）" autocomplete="current-password" class="auth-input">
+        <div class="auth-buttons">
+          <button id="btn-signin" onclick="handleSignIn()">登 录</button>
+          <button id="btn-signup" class="ghost" onclick="handleRegister()">注 册</button>
+        </div>
+      </div>
+    </div>
+
 
 <!-- ═══════════════════ OVERLAYS ═══════════════════ -->
 <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true">
@@ -277,7 +358,7 @@
       <button onclick="showInventory(); toggleMenuDrawer()">📦<span>行囊物品</span></button>
       <button onclick="showMap(); toggleMenuDrawer()">🗺️<span>足迹地图</span></button>
       <button onclick="showAchievements(); toggleMenuDrawer()">🏆<span>成就图鉴</span></button>
-      <button onclick="showScreen('title'); toggleMenuDrawer()" class="danger-btn">🚪<span>退出游戏</span></button>
+      <button type="button" data-ui-action="leave-game"><span>返回我的冒险</span></button>
     </div>
   </div>
 </nav>
@@ -287,6 +368,7 @@
 
 <div id="achievement-popup" class="achievement-popup hidden" role="alert" aria-live="polite"></div>
 <script src="数据.js?v=0.7.5"></script>
-<script src="游戏.js?v=0.7.5"></script>
+<script src="游戏.js?v=0.8.0"></script>
+<script src="界面.js?v=0.8.0"></script>
 </body>
 </html>
