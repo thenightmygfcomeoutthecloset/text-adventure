@@ -478,7 +478,7 @@ function refreshTitleButtons() {
   resetTitleSaveButtons();
   refreshTitleLocalSaveButtons();
   refreshTitleCloudSaveButtons();
-  showScreen('title');
+  document.dispatchEvent(new Event('yijie:progress'));
 }
 
 var _cloudRefreshSeq = 0;
@@ -1104,6 +1104,7 @@ function saveState() {
   // Always save to scoped localStorage
   var autoKey = getAutoSaveKey();
   if (autoKey) localStorage.setItem(autoKey, JSON.stringify(snap));
+  document.dispatchEvent(new Event('yijie:progress'));
   // Cloud: also sync to Supabase with immediate snapshot
   if (hasCloud()) {
     var curUser = getCloudUser();
@@ -1290,38 +1291,15 @@ function goToFreqScreen() {
 
 function showScreen(name) {
   const oldScreen = state.screen;
-  if (oldScreen === name) return;
-  state.screen = name;
-
-  // Transition-out current screen
-  const currentEl = document.getElementById(oldScreen + '-screen');
-  if (currentEl) {
-    currentEl.classList.remove('active');
-    clearTimeout(currentEl._hideTimeout);
-    currentEl._hideTimeout = setTimeout(() => {
-      currentEl.classList.add('hidden');
-    }, 310);
-  }
-
-  // Transition-in new screen
   const screenEl = document.getElementById(name + '-screen');
-  if (screenEl) {
-    screenEl.classList.remove('hidden');
-    void screenEl.offsetWidth;
-    screenEl.classList.add('active');
-    clearTimeout(screenEl._hideTimeout);
-  }
-
-  if (name === 'world') {
-    const label = document.getElementById('world-freq-label');
-    const isMale = state.activeFrequency === 'male';
-    if (label) label.textContent = isMale ? '男频世界' : '女频世界';
-    if (state.worldGenre) {
-      selectGenreCard(state.worldGenre);
-    } else {
-      selectGenreCard(isMale ? '奇幻仙侠' : '宫斗宅斗');
-    }
-  }
+  if (!screenEl || (oldScreen === name && screenEl.classList.contains('active'))) return;
+  state.screen = name;
+  document.querySelectorAll('#main-content > .screen').forEach((screen) => {
+    const active = screen === screenEl;
+    screen.classList.toggle('active', active);
+    screen.classList.toggle('hidden', !active);
+    screen.inert = !active;
+  });
 
   if (name === 'char') {
     document.getElementById('player-name-input').value = state.playerName;
@@ -1331,7 +1309,7 @@ function showScreen(name) {
 
   if (name === 'game') {
     updateStatsBar();
-    document.getElementById('command-input').focus();
+    document.getElementById('command-input').focus({ preventScroll: true });
     // Scroll-aware stats bar: hide when reading, show when scrolling up
     var narrativeArea = document.getElementById('narrative-area');
     var statsBar = document.getElementById('stats-bar');
@@ -1371,6 +1349,7 @@ function showScreen(name) {
     refreshTitleLocalSaveButtons();
     refreshTitleCloudSaveButtons();
   }
+  document.dispatchEvent(new CustomEvent('yijie:screen', { detail: { name } }));
 }
 
 // ═══════════════════ SETTINGS ═══════════════════
@@ -1782,13 +1761,16 @@ async function aiGenerateCharacter() {
 
 // ═══════════════════ START GAME ═══════════════════
 async function startNewGame() {
+  if (state.screen !== 'char') return;
   ensureIdentity();
-  var apiKey = state.apiKey;
-  if (!apiKey) {
-    var loadedKey = await _loadApiKey();
-    if (loadedKey) { apiKey = loadedKey; state.apiKey = loadedKey; }
+  var inputKey = document.getElementById('api-key-input').value.trim();
+  var apiKey = inputKey || state.apiKey;
+  if (!apiKey) apiKey = await _loadApiKey().catch(() => '');
+  if (state.screen !== 'char') return;
+  if (!apiKey) { toast('请先在个人中心配置 DeepSeek API 密钥', 'error'); return; }
+  if (inputKey && inputKey !== state.apiKey) {
+    _saveApiKey(inputKey).catch(() => {});
   }
-  if (!apiKey) { toast('请先设置 API 密钥', 'error'); return; }
   state.apiKey = apiKey;
 
   var playerName = '';
@@ -1826,6 +1808,10 @@ async function startNewGame() {
   // Preserve character sheet before clean reset
   var savedCharSheet = JSON.parse(JSON.stringify(state.characterSheet));
 
+  // Starting a new adventure commits the character draft.
+  if (window.YijieGame) window.YijieGame.finishDraft();
+  var novelKeyFacts = _novelKeyFacts;
+  var novelCharacters = _novelCharacters;
   // Reset full game state so no residual footprints, achievements or annals remain
   resetGameState();
 
@@ -1844,9 +1830,9 @@ async function startNewGame() {
   state.relationships = [];
   // Inject novel characters & key facts from processNovel() if available
   if (genre === '穿越小说') {
-    if (_novelKeyFacts && !state.worldMemory) state.worldMemory = _novelKeyFacts;
-    if (_novelCharacters && _novelCharacters.length > 0) {
-      _novelCharacters.forEach(function(c) {
+    if (novelKeyFacts && !state.worldMemory) state.worldMemory = novelKeyFacts;
+    if (novelCharacters && novelCharacters.length > 0) {
+      novelCharacters.forEach(function(c) {
         state.relationships.push({
           name: c.name,
           title: c.title || '',
@@ -1864,6 +1850,7 @@ async function startNewGame() {
   state.plot = getInitialPlot(genre);
   state.gameStarted = true;
 
+  setGameInputEnabled(false);
   showScreen('game');
 
   const narrativeArea = document.getElementById('narrative-area');
@@ -1918,26 +1905,25 @@ async function startNewGame() {
     console.error(err);
   }
 
-  if (suggestBtn) { suggestBtn.disabled = false; suggestBtn.textContent = '💡 行动建议'; }
-  if (daredevilBtn) daredevilBtn.disabled = false;
+  if (suggestBtn) suggestBtn.textContent = '💡 行动建议';
+  setGameInputEnabled(true);
 }
 
-async function continueGame() {
+async function continueGame(preferredSource) {
   if (!currentUser) { toast('请先登录或进入游客模式', 'error'); return; }
+  var viewer = currentUser;
+  var loaded = preferredSource === 'local' && loadSave();
 
-  var loaded = false;
-
-  if (hasCloud()) {
-    // Cloud: try Supabase auto-save first
+  if (!loaded && hasCloud()) {
+    // Cloud: try Supabase auto-save first unless the selected detail is local.
     var result = await cloudLoad(AUTO_SAVE_SLOT);
-    if (result.ok && result.data) {
+    if (viewer !== currentUser) return;
+    if (result.ok && result.data && result.data.gameStarted === true) {
       deserializeState(result.data);
-      loaded = result.data.gameStarted === true;
+      loaded = true;
     }
-    // Fallback to cloud-scoped local cache only
     if (!loaded) loaded = loadSave();
-  } else if (currentUser.type === 'guest') {
-    // Guest: only local scoped save
+  } else if (!loaded && currentUser.type === 'guest') {
     loaded = loadSave();
   }
 
@@ -1948,7 +1934,7 @@ async function continueGame() {
   showScreen('game');
   renderFullHistory();
   resetSuggestions();
-  document.getElementById('command-input').focus();
+  document.getElementById('command-input').focus({ preventScroll: true });
 }
 
 // ═══════════════════ SYSTEM PROMPT ═══════════════════
@@ -2687,7 +2673,7 @@ async function loadLastSave() {
     resetSuggestions();
     updateStatsBar();
     if (document.getElementById('command-input')) {
-      document.getElementById('command-input').focus();
+      document.getElementById('command-input').focus({ preventScroll: true });
     }
   } else {
     toast('没有找到有效存档或角色已终结', 'error');
@@ -3589,7 +3575,10 @@ function accountTypeLabel() {
 }
 
 async function saveToSlot(n) {
-  if (!state.gameStarted) return;
+  if (!state.gameStarted || (window.YijieGame && !window.YijieGame.ownsRun())) {
+    toast('请先载入当前账户的冒险', 'error');
+    return;
+  }
   var slotNum = n + 1; // Manual slots use 1 ~ 10, reserving slot 0 strictly for auto-save
   var snap = serializeState();
 
@@ -3611,23 +3600,27 @@ async function saveToSlot(n) {
   } else if (!hasCloud()) {
     toast('已保存到槽位 ' + slotNum + '（游客模式：存档仅保存在当前浏览器） ✓');
   }
+  document.dispatchEvent(new Event('yijie:progress'));
   showSaveManager();
 }
 
-async function loadSlot(n) {
+async function loadSlot(n, preferredSource) {
   var slotNum = n + 1;
-  var raw = null;
+  var viewer = currentUser;
   var source = 'local';
+  var slotKey = preferredSource === 'local' ? getSaveKey(slotNum) : null;
+  var raw = slotKey ? localStorage.getItem(slotKey) : null;
 
-  // Cloud: try Supabase first (using slotNum = n + 1)
-  if (hasCloud()) {
+  // Cloud remains the default source for the original slot manager.
+  if (!raw && hasCloud()) {
     var result = await cloudLoad(slotNum);
+    if (viewer !== currentUser) return;
     if (result.ok && result.data) {
       raw = JSON.stringify(result.data);
       source = 'cloud';
     } else if (n > 0) {
-      // Fallback check old 0-indexed cloud slot if n > 0 (avoiding 0 which is auto-save)
       var fallbackRes = await cloudLoad(n);
+      if (viewer !== currentUser) return;
       if (fallbackRes.ok && fallbackRes.data) {
         raw = JSON.stringify(fallbackRes.data);
         source = 'cloud';
@@ -3658,7 +3651,7 @@ async function loadSlot(n) {
     resetSuggestions();
     updateStatsBar();
     if (document.getElementById('command-input')) {
-      document.getElementById('command-input').focus();
+      document.getElementById('command-input').focus({ preventScroll: true });
     }
     if (source === 'cloud') toast('已从云端读取槽位 ' + slotNum);
     else toast('已读取本地槽位 ' + slotNum);
@@ -3683,6 +3676,7 @@ async function deleteSlot(n) {
   } else {
     toast('已删除槽位 ' + slotNum);
   }
+  document.dispatchEvent(new Event('yijie:progress'));
   showSaveManager();
 }
 
@@ -3930,7 +3924,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Enter key on settings inputs
   document.getElementById('player-name-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') startNewGame();
+    if (e.key === 'Enter') {
+      if (window.YijieGame) window.YijieGame.startCharacter();
+      else startNewGame();
+    }
   });
 
   // Init local identity
