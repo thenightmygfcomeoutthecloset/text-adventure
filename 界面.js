@@ -458,48 +458,93 @@
     game.open("save-detail");
   }
 
-  function identityChoices() {
-    const template = CHARACTER_TEMPLATES[state.worldGenre] || [];
-    return template.find((section) => ["background", "origin", "vocation"].includes(section.id)) || template[0];
+  const identityDescriptions = {
+    山野散修: "自在修行，从山野独自踏上仙途。",
+    小宗门弟子: "从宗门起步，跟随师门初入修行界。",
+  };
+
+  function identityControl(value, label, description) {
+    const row = create("label", "app-identity-row");
+    const radio = create("input", "visually-hidden");
+    radio.type = "radio";
+    radio.name = "character-identity";
+    radio.value = value;
+    const indicator = create("span", "app-identity-indicator");
+    indicator.setAttribute("aria-hidden", "true");
+    const text = create("span", "app-identity-copy");
+    text.append(create("strong", "", label));
+    if (description) text.append(create("small", "", description));
+    row.append(radio, indicator, text);
+    return row;
+  }
+
+  function showIdentitySelection(section, value, custom) {
+    byId("app-custom-identity").hidden = !custom;
+    const extra = custom ? "自定义身份" : section.options.indexOf(value) >= 2 ? value : "";
+    byId("app-identity-more-label").textContent = extra ? "更多身份 · " + extra : "更多身份";
+  }
+
+  function syncIdentitySelection() {
+    const section = characterIdentitySection(state.worldGenre);
+    if (!section) return;
+    const value = state.characterSheet.attributes[section.id] || section.options[0];
+    const custom = !section.options.includes(value);
+    const activeValue = custom ? "__custom__" : value;
+    byId("app-character-identities").querySelectorAll('input[type="radio"]').forEach((input) => {
+      input.checked = input.value === activeValue;
+    });
+    showIdentitySelection(section, value, custom);
   }
 
   function renderCharacterQuick() {
     const genre = state.worldGenre;
-    const section = identityChoices();
+    const section = characterIdentitySection(genre);
     byId("app-character-world").textContent = genre;
+    byId("app-character-question").textContent = section ? "你以谁的身份入局？" : "你的角色叫什么？";
     byId("app-character-lede").textContent = section
-      ? "身份会影响开局背景。其余未填写的属性按题材随机生成。"
-      : "输入角色姓名。你也可以在详细设定里写下角色背景。";
-    const current = section ? state.characterSheet.attributes[section.id] || section.options[0] : "";
-    const options = section ? section.options.slice(0, 2) : [];
-    if (options.length && !options.includes(current)) options[1] = current;
-    const controls = options.map((value, index) => {
-      const control = action("", "pick-identity", "app-identity-row");
-      control.dataset.value = value;
-      control.setAttribute("aria-pressed", String(value === current));
-      control.append(create("span", "app-identity-indicator"));
-      const text = create("span", "app-save-copy");
-      text.append(create("strong", "", value));
-      text.append(create("small", "", section.desc || section.label));
-      control.append(text);
-      if (index === 1 && genre === "奇幻仙侠") control.append(readImage("world_wuxia.jpg", "app-row-thumb"));
-      return control;
-    });
-    byId("app-character-identities").replaceChildren(...controls);
-    byId("app-character-identities").hidden = controls.length === 0;
+      ? "身份决定角色的出身，也会带进开场故事。"
+      : "你也可以在详细设定中添加角色背景。";
+    byId("app-character-identities").hidden = !section;
+    if (!section) return;
+    const choices = section.options.map((value) => identityControl(value, value, identityDescriptions[value]));
+    byId("app-identity-primary").replaceChildren(...choices.slice(0, 2));
+    byId("app-identity-extra").replaceChildren(...choices.slice(2), identityControl("__custom__", "自定义身份"));
+    const current = state.characterSheet.attributes[section.id] || section.options[0];
+    state.characterSheet.attributes[section.id] = current;
+    const input = byId("app-custom-identity-input");
+    input.value = section.options.includes(current) ? "" : current;
+    input.setCustomValidity("");
+    byId("app-identity-more").open = !section.options.slice(0, 2).includes(current);
+    syncIdentitySelection();
   }
 
-  function pickIdentity(value) {
-    const section = identityChoices();
-    if (!section || !section.options.includes(value)) return;
-    state.characterSheet.attributes[section.id] = value;
-    renderCharacterCreation(state.worldGenre);
-    renderCharacterQuick();
-  }
+  byId("app-character-identities").addEventListener("change", (event) => {
+    if (event.target.name !== "character-identity") return;
+    const section = characterIdentitySection(state.worldGenre);
+    const value = event.target.value;
+    const custom = value === "__custom__";
+    const input = byId("app-custom-identity-input");
+    input.setCustomValidity("");
+    state.characterSheet.attributes[section.id] = custom ? input.value.trim() : value;
+    showIdentitySelection(section, value, custom);
+  });
+  byId("app-custom-identity-input").addEventListener("input", (event) => {
+    const section = characterIdentitySection(state.worldGenre);
+    event.target.setCustomValidity("");
+    state.characterSheet.attributes[section.id] = event.target.value.trim();
+  });
+  document.addEventListener("yijie:character-identity", syncIdentitySelection);
 
   function startCharacter() {
-    const section = identityChoices();
-    if (section && !state.characterSheet.attributes[section.id]) state.characterSheet.attributes[section.id] = section.options[0];
+    const section = characterIdentitySection(state.worldGenre);
+    const custom = section && byId("app-identity-extra").querySelector('input[value="__custom__"]:checked');
+    if (custom && !state.characterSheet.attributes[section.id]) {
+      byId("app-identity-more").open = true;
+      const input = byId("app-custom-identity-input");
+      input.setCustomValidity("请输入身份描述，或选择一个现有身份。");
+      input.reportValidity();
+      return;
+    }
     for (const attr of CHARACTER_TEMPLATES[state.worldGenre] || []) {
       if (!state.characterSheet.attributes[attr.id]) randomAttribute(attr.id);
     }
@@ -586,7 +631,6 @@
       "back-from-saves": () => game.open(savesOrigin),
       "back-from-save": () => game.open(selectedSave?.origin || "saves"),
       "start-resume": () => game.continueAdventure(),
-      "pick-identity": () => pickIdentity(control.dataset.value),
       "start-character": startCharacter,
       "leave-game": () => { if (game.open("archive")) toggleMenuDrawer(); },
       profile: () => game.open("profile"),

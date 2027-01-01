@@ -16,7 +16,7 @@
 
 <title>异界卷 · 文字冒险</title>
 <link rel="stylesheet" href="样式.css?v=0.8.0">
-<link rel="stylesheet" href="界面.css?v=0.8.3">
+<link rel="stylesheet" href="界面.css?v=0.8.4">
 <link rel="stylesheet" href="世界库.css?v=0.8.1">
 <link rel="stylesheet" href="阅读界面.css?v=0.8.1">
 </head>
@@ -39,7 +39,7 @@
       <button type="button" class="ghost" data-ui-action="start-resume" hidden>继续上次冒险</button>
       <button type="button" class="app-text-button" data-ui-action="profile">账号与模型设置</button>
     </div>
-    <p class="version-tag">v0.8.3「底栏图标」</p>
+    <p class="version-tag">v0.8.4「角色创建」</p>
   </div>
 </section>
 
@@ -245,54 +245,70 @@
 </section>
 
 <!-- ═══════════════════ CHARACTER SCREEN ═══════════════════ -->
-<section id="char-screen" class="screen hidden">
-  <div class="settings-container">
-    <header class="app-header"><button type="button" class="app-back" data-ui-action="back-to-world" aria-label="返回世界详情">‹</button><h1>角色创建</h1></header>
-
+<section id="char-screen" class="screen hidden" aria-labelledby="app-character-title">
+  <header class="app-header app-character-header">
+    <button type="button" class="app-back" data-ui-action="back-to-world" aria-label="返回上一页">‹</button>
+    <h1 id="app-character-title">角色创建</h1>
+  </header>
+  <div class="app-character-scroll">
     <div id="app-character-intro">
       <p class="app-pill" id="app-character-world"></p>
-      <h2 class="app-display">你以谁的身份入局？</h2>
+      <h2 id="app-character-question">你以谁的身份入局？</h2>
       <p class="app-reading-copy" id="app-character-lede">身份会影响你的开局背景。</p>
     </div>
-    <div id="app-character-identities" class="app-character-identities"></div>
+    <fieldset id="app-character-identities" class="app-character-identities">
+      <legend class="visually-hidden">选择角色身份</legend>
+      <div class="app-identity-options" id="app-identity-primary"></div>
+      <details id="app-identity-more">
+        <summary id="app-identity-more-label">更多身份</summary>
+        <div class="app-identity-options" id="app-identity-extra"></div>
+        <div class="app-character-name" id="app-custom-identity" hidden>
+          <label for="app-custom-identity-input">自定义身份描述</label>
+          <input type="text" id="app-custom-identity-input" maxlength="80" placeholder="例如，云游郎中">
+        </div>
+      </details>
+    </fieldset>
     <div class="app-character-name">
-      <label for="player-name-input">角色姓名</label>
-      <input type="text" id="player-name-input" placeholder="留空随机生成姓名" maxlength="20">
+      <label for="player-name-input">角色姓名 <span>选填</span></label>
+      <input type="text" id="player-name-input" placeholder="为角色取个名字" maxlength="20" aria-describedby="app-character-name-hint">
+      <p id="app-character-name-hint">留空时随机取名。</p>
     </div>
-    <details class="settings-section" id="char-create-section">
-      <summary>详细角色设定</summary>
-      <p class="app-reading-copy">未填写的必选属性将按题材随机生成。</p>
-      <div class="cc-section">
-        <div class="cc-label">性别 <button class="cc-random ml-8" onclick="randomGender()">🎲 随机</button></div>
-        <div class="gender-toggle" id="gender-toggle">
-          <button class="gender-option" data-gender="男" onclick="selectGender('男')">男</button>
-          <button class="gender-option" data-gender="女" onclick="selectGender('女')">女</button>
-          <button class="gender-option" data-gender="其他" onclick="selectGender('其他')">不设</button>
-        </div>
-      </div>
-      <div class="cc-section">
-        <div class="cc-label">命格 <span class="cc-desc">影响命运走向</span> <button class="cc-random ml-8" onclick="randomDestiny()">🎲 随机</button></div>
-        <div class="cc-options" id="destiny-options"></div>
-      </div>
-      <div id="char-attrs-container"></div>
-      <div class="cc-section" id="advanced-section">
-        <button class="cc-label advanced-toggle" onclick="toggleAdvancedOptions()" aria-expanded="false" aria-controls="advanced-content">⚙ 其他设定 <span class="advanced-arrow">▸</span></button>
-        <div class="advanced-content hidden" id="advanced-content">
-          <div class="cc-section">
-            <div class="cc-label">剧情风格</div>
-            <div class="cc-options" id="story-style-options"></div>
-          </div>
-          <div class="cc-section">
-            <div class="cc-label">剧情失控度</div>
-            <div class="cc-options" id="chaos-level-options"></div>
+    <details id="char-create-section">
+      <summary><span>详细角色设定</span><small>性别、命格与剧情偏好</small></summary>
+      <div class="app-character-advanced">
+        <div class="cc-section">
+          <div class="cc-label"><span id="cc-gender-label">性别</span><button type="button" class="cc-random" aria-label="随机选择性别" onclick="randomGender()">随机</button></div>
+          <div class="gender-toggle" id="gender-toggle" role="group" aria-labelledby="cc-gender-label">
+            <button type="button" class="gender-option" data-gender="男" aria-pressed="false" onclick="selectGender('男')">男</button>
+            <button type="button" class="gender-option" data-gender="女" aria-pressed="false" onclick="selectGender('女')">女</button>
+            <button type="button" class="gender-option" data-gender="其他" aria-pressed="false" onclick="selectGender('其他')">不设</button>
           </div>
         </div>
+        <div class="cc-section">
+          <div class="cc-label"><span id="cc-destiny-label">命格 <small class="cc-desc">影响命运走向</small></span><button type="button" class="cc-random" aria-label="随机选择命格" onclick="randomDestiny()">随机</button></div>
+          <div class="cc-options" id="destiny-options" role="group" aria-labelledby="cc-destiny-label"></div>
+        </div>
+        <div id="char-attrs-container"></div>
+        <details id="advanced-section" ontoggle="if (this.open) { renderStoryStyleOptions(); renderChaosLevelOptions(); }">
+          <summary>剧情偏好</summary>
+          <div id="advanced-content">
+            <div class="cc-section">
+              <div class="cc-label" id="cc-story-label">剧情风格</div>
+              <div class="cc-options" id="story-style-options" role="group" aria-labelledby="cc-story-label"></div>
+            </div>
+            <div class="cc-section">
+              <div class="cc-label" id="cc-chaos-label">剧情失控度</div>
+              <div class="cc-options" id="chaos-level-options" role="group" aria-labelledby="cc-chaos-label"></div>
+            </div>
+          </div>
+        </details>
+        <button type="button" class="btn-random-all" onclick="randomAllAttributes()">随机生成角色</button>
       </div>
-      <button class="btn-random-all" onclick="randomAllAttributes()">一键随机角色</button>
     </details>
-
-    <button class="btn-primary app-create-start" type="button" data-ui-action="start-character">进入新冒险</button>
   </div>
+  <footer class="app-character-actions">
+    <button class="btn-primary app-create-start" type="button" data-ui-action="start-character">进入新冒险</button>
+  </footer>
 </section>
 
 <!-- ═══════════════════ GAME SCREEN ═══════════════════ -->
@@ -418,8 +434,8 @@
 
 <div id="achievement-popup" class="achievement-popup hidden" role="alert" aria-live="polite"></div>
 <script src="数据.js?v=0.7.5"></script>
-<script src="游戏.js?v=0.8.2"></script>
-<script src="界面.js?v=0.8.2"></script>
+<script src="游戏.js?v=0.8.4"></script>
+<script src="界面.js?v=0.8.4"></script>
 <script src="世界库.js?v=0.8.1"></script>
 <script src="阅读界面.js?v=0.8.1"></script>
 </body>

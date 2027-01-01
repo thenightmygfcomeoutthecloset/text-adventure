@@ -1306,8 +1306,12 @@ function showScreen(name) {
 
   if (name === 'char') {
     document.getElementById('player-name-input').value = state.playerName;
+    document.getElementById('char-create-section').open = false;
+    document.getElementById('advanced-section').open = false;
+    screenEl.querySelector('.app-character-scroll').scrollTop = 0;
     renderCharacterCreation(state.worldGenre || (state.activeFrequency === 'male' ? '奇幻仙侠' : '宫斗宅斗'));
-    if (state.characterSheet.gender) selectGender(state.characterSheet.gender);
+    selectGender(state.characterSheet.gender || '');
+    renderDestinyOptions();
   }
 
   if (name === 'game') {
@@ -1408,6 +1412,11 @@ function selectGenreCard(genre) {
 
 
 // ═══════════════════ CHARACTER CREATION ═══════════════════
+function characterIdentitySection(genre) {
+  const sections = CHARACTER_TEMPLATES[genre] || [];
+  return sections.find(section => ['background', 'origin', 'vocation'].includes(section.id)) || sections[0];
+}
+
 function renderCharacterCreation(genre) {
   const container = document.getElementById('char-attrs-container');
   const template = CHARACTER_TEMPLATES[genre];
@@ -1416,8 +1425,8 @@ function renderCharacterCreation(genre) {
     // Custom genre — just a text area for character description
     container.innerHTML = `
       <div class="cc-section">
-        <div class="cc-label">角色描述 <span class="cc-desc">自由描述你的角色</span> <button class="cc-random" onclick="aiGenerateCharacter()" style="margin-left:8px">✨ AI 随机</button></div>
-        <textarea id="custom-char-desc" placeholder="外貌、性格、背景、能力……越详细越好" style="width:100%;background:var(--bg-input);border:1px solid var(--border);color:var(--text);padding:12px 16px;font-size:14px;font-family:var(--font-narrative);border-radius:var(--radius);resize:vertical;min-height:100px;"></textarea>
+        <div class="cc-label"><label for="custom-char-desc">角色背景</label><button type="button" class="cc-random" onclick="aiGenerateCharacter()">AI 随机</button></div>
+        <textarea id="custom-char-desc" placeholder="例如，来自边城的年轻学徒，擅长辨认药草。"></textarea>
       </div>`;
     if (state.characterSheet.customDesc) {
       document.getElementById('custom-char-desc').value = state.characterSheet.customDesc;
@@ -1432,21 +1441,25 @@ function renderCharacterCreation(genre) {
     state._prevGenre = genre;
   }
 
+  const identity = characterIdentitySection(genre);
   let html = '';
   template.forEach(section => {
+    if (section === identity) return;
     const selectedVal = state.characterSheet.attributes[section.id] || '';
     const isCustom = selectedVal && !section.options.includes(selectedVal);
     html += `<div class="cc-section">
-      <div class="cc-label">${section.label} ${section.desc ? `<span class="cc-desc">${section.desc}</span>` : ''}</div>
-      <div class="cc-options" data-attr="${section.id}">`;
+      <div class="cc-label" id="cc-label-${section.id}">
+        <span>${section.label} ${section.desc ? `<small class="cc-desc">${section.desc}</small>` : ''}</span>
+        <button type="button" class="cc-random" aria-label="随机选择${section.label}" onclick="randomAttribute('${section.id}')">随机</button>
+      </div>
+      <div class="cc-options" data-attr="${section.id}" role="group" aria-labelledby="cc-label-${section.id}">`;
     section.options.forEach(opt => {
       const selClass = (opt === selectedVal) ? ' selected' : '';
-      html += `<div class="cc-option${selClass}" data-value="${escapeHtml(opt)}" onclick="selectCharOption('${section.id}', '${escapeHtml(opt).replace(/'/g, "&#39;")}', this)">${opt}</div>`;
+      html += `<button type="button" class="cc-option${selClass}" data-value="${escapeHtml(opt)}" aria-pressed="${opt === selectedVal}" onclick="selectCharOption('${section.id}', this.dataset.value, this)">${escapeHtml(opt)}</button>`;
     });
     const customSelected = isCustom ? ' selected' : '';
-    html += `<div class="cc-option cc-option-custom${customSelected}" data-value="__custom__" onclick="toggleCustomAttr('${section.id}', this)" title="自定义">✎</div>`;
-    html += `<button class="cc-random" onclick="event.stopPropagation();randomAttribute('${section.id}')">🎲</button>`;
-    html += `<input type="text" class="cc-custom-input hidden" placeholder="输入自定义内容…" value="${isCustom ? escapeHtml(selectedVal) : ''}" data-attr="${section.id}" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmCustomAttr('${section.id}', this)}" onblur="confirmCustomAttr('${section.id}', this)">`;
+    html += `<button type="button" class="cc-option cc-option-custom${customSelected}" data-value="__custom__" aria-pressed="${Boolean(isCustom)}" onclick="editCustomAttribute(this)">${isCustom ? '自定义 · ' + escapeHtml(selectedVal) : '自定义'}</button>`;
+    html += `<input type="text" class="cc-custom-input hidden" aria-label="自定义${section.label}" placeholder="输入自定义内容" maxlength="80" value="${isCustom ? escapeHtml(selectedVal) : ''}" data-attr="${section.id}" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onblur="confirmCustomAttr('${section.id}', this)">`;
     html += '</div></div>';
   });
   container.innerHTML = html;
@@ -1458,14 +1471,18 @@ function renderOptionGrid(containerId, options, selectedValue, onClickFn) {
   let html = '';
   options.forEach(o => {
     const sel = o.id === selectedValue ? ' selected' : '';
-    html += `<div class="cc-option${sel}" data-value="${o.id}" onclick="${onClickFn}('${o.id}', this)" title="${escapeHtml(o.desc || '')}">${o.icon || ''} ${o.name}</div>`;
+    html += `<button type="button" class="cc-option${sel}" data-value="${o.id}" aria-pressed="${o.id === selectedValue}" onclick="${onClickFn}('${o.id}', this)" title="${escapeHtml(o.desc || '')}">${o.name}</button>`;
   });
   container.innerHTML = html;
 }
 
+function setCharacterOptionSelected(control, selected) {
+  control.classList.toggle('selected', selected);
+  control.setAttribute('aria-pressed', String(selected));
+}
+
 function selectOption(containerSelector, el) {
-  document.querySelectorAll(containerSelector + ' .cc-option').forEach(o => o.classList.remove('selected'));
-  if (el) el.classList.add('selected');
+  document.querySelectorAll(containerSelector + ' .cc-option').forEach(option => setCharacterOptionSelected(option, option === el));
 }
 
 function renderDestinyOptions() {
@@ -1478,7 +1495,7 @@ function selectDestiny(id, el) {
 function randomDestiny() {
   const d = DESTINIES[Math.floor(Math.random() * DESTINIES.length)];
   state.characterSheet.destiny = d.id;
-  renderDestinyOptions();
+  selectOption('#destiny-options', document.querySelector(`#destiny-options [data-value="${d.id}"]`));
   toast('命格：' + d.name);
 }
 
@@ -1501,7 +1518,7 @@ function selectChaosLevel(id, el) {
 function selectGender(gender) {
   state.characterSheet.gender = gender;
   document.querySelectorAll('.gender-option').forEach(el => {
-    el.classList.toggle('selected', el.dataset.gender === gender);
+    setCharacterOptionSelected(el, el.dataset.gender === gender);
   });
 }
 
@@ -1517,23 +1534,6 @@ function goToCharScreen() {
     if (!state.customWorldDesc) { toast('请先上传小说并解析世界观', 'error'); return; }
   }
   showScreen('char');
-  renderDestinyOptions();
-  document.getElementById('advanced-content').classList.add('hidden');
-  document.querySelector('.advanced-arrow').textContent = '▸';
-}
-
-function toggleAdvancedOptions() {
-  const content = document.getElementById('advanced-content');
-  const arrow = document.querySelector('.advanced-arrow');
-  if (content.classList.contains('hidden')) {
-    content.classList.remove('hidden');
-    arrow.textContent = '▾';
-    renderStoryStyleOptions();
-    renderChaosLevelOptions();
-  } else {
-    content.classList.add('hidden');
-    arrow.textContent = '▸';
-  }
 }
 
 let novelFileContent = '';
@@ -1615,40 +1615,34 @@ ${snippet}`;
 function selectCharOption(attrId, value, el) {
   state.characterSheet.attributes[attrId] = value;
   const parent = el.parentElement;
-  parent.querySelectorAll('.cc-option').forEach(c => c.classList.remove('selected'));
-  parent.querySelector('.cc-option-custom')?.classList.remove('selected');
-  el.classList.add('selected');
+  syncCharacterAttribute(parent, value);
   const input = parent.querySelector('.cc-custom-input');
   if (input) { input.value = ''; input.classList.add('hidden'); }
 }
 
-function toggleCustomAttr(attrId, el) {
-  const parent = el.parentElement;
-  const input = parent.querySelector('.cc-custom-input');
-  if (!input) return;
-  if (input.classList.contains('hidden')) {
-    input.classList.remove('hidden');
-    input.focus();
-    // Deselect preset options
-    parent.querySelectorAll('.cc-option:not(.cc-option-custom)').forEach(c => c.classList.remove('selected'));
-    el.classList.add('selected');
-  } else {
-    input.classList.add('hidden');
-    input.value = '';
-    el.classList.remove('selected');
-    state.characterSheet.attributes[attrId] = '';
-  }
+function syncCharacterAttribute(container, value) {
+  const presets = [...container.querySelectorAll('.cc-option:not(.cc-option-custom)')];
+  const custom = container.querySelector('.cc-option-custom');
+  const isCustom = Boolean(value) && !presets.some(option => option.dataset.value === value);
+  presets.forEach(option => setCharacterOptionSelected(option, option.dataset.value === value));
+  custom.textContent = isCustom ? '自定义 · ' + value : '自定义';
+  setCharacterOptionSelected(custom, isCustom);
+}
+
+function editCustomAttribute(el) {
+  const input = el.parentElement.querySelector('.cc-custom-input');
+  input.classList.remove('hidden');
+  input.focus();
 }
 
 function confirmCustomAttr(attrId, input) {
   const value = input.value.trim();
-  if (!value) {
-    input.classList.add('hidden');
-    const parent = input.parentElement;
-    parent.querySelector('.cc-option-custom')?.classList.remove('selected');
-    return;
+  if (value) {
+    state.characterSheet.attributes[attrId] = value;
+    input.value = value;
   }
-  state.characterSheet.attributes[attrId] = value;
+  input.classList.add('hidden');
+  syncCharacterAttribute(input.parentElement, state.characterSheet.attributes[attrId]);
 }
 
 // ═══════════════════ RANDOM FUNCTIONS ═══════════════════
@@ -1678,13 +1672,13 @@ function randomAttribute(attrId) {
   if (!section) return;
   const value = section.options[Math.floor(Math.random() * section.options.length)];
   state.characterSheet.attributes[attrId] = value;
-  // Update UI
+  if (section === characterIdentitySection(genre)) {
+    document.dispatchEvent(new Event('yijie:character-identity'));
+    return;
+  }
   const container = document.querySelector(`.cc-options[data-attr="${attrId}"]`);
   if (container) {
-    container.querySelectorAll('.cc-option').forEach(c => {
-      c.classList.toggle('selected', c.dataset.value === value);
-    });
-    container.querySelector('.cc-option-custom')?.classList.remove('selected');
+    syncCharacterAttribute(container, value);
     const input = container.querySelector('.cc-custom-input');
     if (input) { input.value = ''; input.classList.add('hidden'); }
   }
@@ -1807,8 +1801,7 @@ async function startNewGame() {
   }
   if (!state.characterSheet || !state.characterSheet.gender) { toast('请选择性别', 'error'); return; }
 
-  // Save custom character description for custom genre
-  if (genre === '自定义') {
+  if (!CHARACTER_TEMPLATES[genre]) {
     var customCharDesc = document.getElementById('custom-char-desc');
     if (customCharDesc) state.characterSheet.customDesc = customCharDesc.value.trim();
   }
@@ -1959,7 +1952,10 @@ function buildCharacterDescription() {
   }
 
   const template = CHARACTER_TEMPLATES[genre];
-  if (!template) return `角色名：${state.playerName}（${cs.gender}）。${destinyText}`;
+  if (!template) {
+    const background = cs.customDesc ? `角色设定：${cs.customDesc}。` : '';
+    return `角色名：${state.playerName}（${cs.gender}）。${destinyText}${background}`;
+  }
 
   const parts = [];
   template.forEach(section => {
