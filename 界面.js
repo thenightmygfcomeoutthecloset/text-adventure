@@ -316,6 +316,7 @@
     奇幻仙侠: { title: "云海之上", category: "东方仙侠", teaser: "踏上仙途，从宗门、秘境与山野之间走出自己的路。" },
     赛博朋克: { title: "第七霓虹", category: "赛博科幻", teaser: "霓虹之下，企业、义体与地下组织角力。" },
     悬疑灵异: { title: "阴阳诡录", category: "悬疑志怪", teaser: "循着日常中的异象，追查夜路上的旧事。" },
+    武侠江湖: { category: "武侠" },
   };
 
   game.getWorldPresentation = (genre) => {
@@ -333,6 +334,25 @@
       ...featuredWorlds[genre],
     };
   };
+
+  const homeWorldColumns = [
+    ["赛博朋克", "奇幻仙侠"],
+    ["悬疑灵异", "武侠江湖"],
+  ];
+  byId("app-home-worlds").replaceChildren(...homeWorldColumns.map((genresInColumn, columnIndex) => {
+    const column = create("div", "app-featured-column");
+    genresInColumn.forEach((genre, rowIndex) => {
+      const world = game.getWorldPresentation(genre);
+      const tile = action("", "inspect-world", "app-world-tile");
+      tile.dataset.genre = genre;
+      tile.classList.toggle("app-world-tile-tall", rowIndex === columnIndex);
+      const cover = readImage(world.cover);
+      cover.loading = "lazy";
+      tile.append(cover, create("strong", "", world.title), create("small", "", world.category));
+      column.append(tile);
+    });
+    return column;
+  }));
 
   function inspectWorld(genre, origin = "world", trigger = null) {
     const match = game.getWorldPresentation(genre);

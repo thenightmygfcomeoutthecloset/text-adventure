@@ -1,12 +1,17 @@
 # 异界卷 · 文字冒险
 
-> 当前版本：v0.8.5「探索与阅读」
+> 当前版本：v0.8.6「首页探索」
 > 线上体验（Vercel）：https://yijiejuan.vercel.app/
 > 静态旧版（GitHub Pages）：https://thenightmygfcomeoutthecloset.github.io/text-adventure/
 
 自由文字冒险游戏。AI 叙事引擎由 DeepSeek API 驱动，支持 Supabase 账号跨端同步存档与游客本机存档。
 
 ---
+
+## v0.8.6 首页探索
+
+- 首页封面铺满内容区并与标题栏对齐，保留封面内左对齐的标题和按钮。
+- 「探索不同世界」以两列瀑布流展示四个世界，卡片可直接进入对应的详情。
 
 ## v0.8.5 探索与阅读
 

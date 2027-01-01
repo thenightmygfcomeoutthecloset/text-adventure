@@ -16,7 +16,7 @@
 
 <title>异界卷 · 文字冒险</title>
 <link rel="stylesheet" href="样式.css?v=0.8.0">
-<link rel="stylesheet" href="界面.css?v=0.8.5">
+<link rel="stylesheet" href="界面.css?v=0.8.6">
 <link rel="stylesheet" href="世界库.css?v=0.8.5">
 <link rel="stylesheet" href="阅读界面.css?v=0.8.5">
 </head>
@@ -39,7 +39,7 @@
       <button type="button" class="ghost" data-ui-action="start-resume" hidden>继续上次冒险</button>
       <button type="button" class="app-text-button" data-ui-action="profile">个人中心</button>
     </div>
-    <p class="version-tag">v0.8.5「探索与阅读」</p>
+    <p class="version-tag">v0.8.6「首页探索」</p>
   </div>
 </section>
 
@@ -71,10 +71,7 @@
         <h2 id="app-home-featured">探索不同世界</h2>
         <button type="button" class="app-text-button" data-ui-action="library">全部题材 <span aria-hidden="true">›</span></button>
       </div>
-      <div class="app-featured">
-        <button type="button" class="app-world-tile" data-ui-action="inspect-world" data-genre="赛博朋克"><img src="assets/ui/world_neon.jpg" alt=""><strong>第七霓虹</strong><small>赛博科幻</small></button>
-        <button type="button" class="app-world-tile" data-ui-action="inspect-world" data-genre="悬疑灵异"><img src="assets/ui/world_fog.jpg" alt=""><strong>阴阳诡录</strong><small>悬疑志怪</small></button>
-      </div>
+      <div class="app-featured" id="app-home-worlds"></div>
     </section>
   </div>
 </section>
@@ -490,7 +487,7 @@
 <div id="achievement-popup" class="achievement-popup hidden" role="alert" aria-live="polite"></div>
 <script src="数据.js?v=0.7.5"></script>
 <script src="游戏.js?v=0.8.5"></script>
-<script src="界面.js?v=0.8.5"></script>
+<script src="界面.js?v=0.8.6"></script>
 <script src="世界库.js?v=0.8.5"></script>
 <script src="阅读界面.js?v=0.8.5"></script>
 </body>

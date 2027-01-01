@@ -198,9 +198,11 @@ body[data-app-screen="world"] #world-screen {
 .app-progress:has(.app-card), .app-progress:has(.app-list-row) { border: 0; background: transparent; }
 .app-empty { color: var(--text-dim); }
 .app-empty > button { margin-top: 9px; }
-.app-featured { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.app-featured { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+.app-featured-column { display: grid; gap: 12px; min-inline-size: 0; }
 .app-world-tile { display: grid; gap: 4px; cursor: pointer; overflow: hidden; font-family: var(--font-ui); text-align: start; padding-bottom: 10px; }
-.app-world-tile img { width: 100%; height: clamp(85px, 22vw, 150px); object-fit: cover; }
+.app-world-tile img { width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; }
+.app-world-tile-tall img { aspect-ratio: 6 / 5; }
 .app-world-tile strong, .app-world-tile small { margin-inline: 10px; }
 .app-world-tile small, .app-save-copy small { color: var(--text-dim); font-size: 12px; }
 .app-world-tile:hover, .app-list-row:hover { border-color: var(--accent); }
@@ -427,6 +429,7 @@ html, body { width: 100%; max-width: 100%; overflow: hidden; }
 #home-screen .app-page-content { gap: 16px; padding-top: max(20px, env(safe-area-inset-top)); }
 #home-screen .app-header { min-height: 52px; }
 #home-screen .app-hero {
+  inline-size: 100%;
   min-height: 208px;
   max-height: 264px;
   aspect-ratio: 4 / 3;
@@ -442,7 +445,6 @@ html, body { width: 100%; max-width: 100%; overflow: hidden; }
 .app-home-section { display: grid; gap: 4px; min-width: 0; }
 #home-screen .app-section-title { align-items: center; }
 #home-screen .app-section-title .app-text-button { min-height: 44px; padding-inline: 2px; }
-#home-screen .app-world-tile img { height: auto; aspect-ratio: 1.94; }
 #home-screen .app-world-tile strong { font-size: 14px; }
 #home-screen .app-progress .app-list-row { min-height: 67px; padding: 8px; }
 #home-screen .app-progress .app-row-thumb { width: 58px; height: 50px; }
