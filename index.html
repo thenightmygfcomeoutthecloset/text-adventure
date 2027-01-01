@@ -16,7 +16,7 @@
 
 <title>异界卷 · 文字冒险</title>
 <link rel="stylesheet" href="样式.css?v=0.8.0">
-<link rel="stylesheet" href="界面.css?v=0.8.1">
+<link rel="stylesheet" href="界面.css?v=0.8.3">
 <link rel="stylesheet" href="世界库.css?v=0.8.1">
 <link rel="stylesheet" href="阅读界面.css?v=0.8.1">
 </head>
@@ -39,7 +39,7 @@
       <button type="button" class="ghost" data-ui-action="start-resume" hidden>继续上次冒险</button>
       <button type="button" class="app-text-button" data-ui-action="profile">账号与模型设置</button>
     </div>
-    <p class="version-tag">v0.8.2「在线试玩」</p>
+    <p class="version-tag">v0.8.3「底栏图标」</p>
   </div>
 </section>
 
@@ -340,10 +340,34 @@
 
 </main>
 <nav class="app-tabbar" aria-label="主要导航" hidden>
-  <button type="button" data-ui-action="home" data-ui-nav="home"><img class="app-tab-default" src="assets/ui/tab_home_default.png" alt="" width="34" height="34"><img class="app-tab-active" src="assets/ui/tab_home_active.png" alt="" width="34" height="34"><span>首页</span></button>
-  <button type="button" data-ui-action="library" data-ui-nav="world"><img class="app-tab-default" src="assets/ui/tab_library_default.png" alt="" width="34" height="34"><img class="app-tab-active" src="assets/ui/tab_library_active.png" alt="" width="34" height="34"><span>世界</span></button>
-  <button type="button" data-ui-action="archive" data-ui-nav="archive"><img class="app-tab-default" src="assets/ui/tab_adventure_default.png" alt="" width="34" height="34"><img class="app-tab-active" src="assets/ui/tab_adventure_active.png" alt="" width="34" height="34"><span>冒险</span></button>
-  <button type="button" data-ui-action="profile" data-ui-nav="profile"><img class="app-tab-default" src="assets/ui/tab_profile_default.png" alt="" width="34" height="34"><img class="app-tab-active" src="assets/ui/tab_profile_active.png" alt="" width="34" height="34"><span>我的</span></button>
+  <button type="button" data-ui-action="home" data-ui-nav="home">
+    <span class="app-tab-icon" aria-hidden="true">
+      <img class="app-tab-default" src="assets/ui/tab_home_default.png" alt="" width="80" height="80">
+      <img class="app-tab-active" src="assets/ui/tab_home_active.png" alt="" width="80" height="80">
+    </span>
+    <span>首页</span>
+  </button>
+  <button type="button" data-ui-action="library" data-ui-nav="world">
+    <span class="app-tab-icon" aria-hidden="true">
+      <img class="app-tab-default" src="assets/ui/tab_library_default.png" alt="" width="80" height="80">
+      <img class="app-tab-active" src="assets/ui/tab_library_active.png" alt="" width="80" height="80">
+    </span>
+    <span>世界</span>
+  </button>
+  <button type="button" data-ui-action="archive" data-ui-nav="archive">
+    <span class="app-tab-icon" aria-hidden="true">
+      <img class="app-tab-default" src="assets/ui/tab_adventure_default.png" alt="" width="80" height="80">
+      <img class="app-tab-active" src="assets/ui/tab_adventure_active.png" alt="" width="80" height="80">
+    </span>
+    <span>冒险</span>
+  </button>
+  <button type="button" data-ui-action="profile" data-ui-nav="profile">
+    <span class="app-tab-icon" aria-hidden="true">
+      <img class="app-tab-default" src="assets/ui/tab_profile_default.png" alt="" width="80" height="80">
+      <img class="app-tab-active" src="assets/ui/tab_profile_active.png" alt="" width="80" height="80">
+    </span>
+    <span>我的</span>
+  </button>
 </nav>
 
     <!-- Login Modal Overlay -->
