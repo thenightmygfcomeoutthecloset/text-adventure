@@ -3,12 +3,6 @@
   const main = document.getElementById("main-content");
   const game = window.YijieGame;
   const settings = library.querySelector(".settings-section");
-  const known = {
-    奇幻仙侠: { cover: "world_cloud.jpg", category: "东方仙侠", description: "访山入宗，从一介散修闯出自己的路。" },
-    赛博朋克: { cover: "world_neon.jpg", category: "赛博科幻", description: "在义体、企业和地下组织之间作出选择。" },
-    悬疑灵异: { cover: "world_fog.jpg", category: "悬疑志怪", description: "沿着日常中的异常线索，查清旧事。" },
-    武侠江湖: { cover: "world_wuxia.jpg", category: "武侠江湖" },
-  };
   const collections = [
     { key: "all", label: "全部" },
     { key: "xianxia", label: "仙侠", genres: ["奇幻仙侠", "都市修真", "玄幻言情"] },
@@ -17,13 +11,11 @@
     { key: "male", label: "男频" },
     { key: "female", label: "女频" },
   ];
-  const catalog = [...library.querySelectorAll("#grid-male .genre-card, #grid-female .genre-card")].map((card) => ({
-    genre: card.dataset.genre,
-    frequency: card.closest("#grid-male") ? "male" : "female",
-    description: card.querySelector(".desc").textContent,
-    ...known[card.dataset.genre],
-  }));
+  const catalog = [...library.querySelectorAll("#grid-male .genre-card, #grid-female .genre-card")]
+    .map((card) => game.getWorldPresentation(card.dataset.genre));
   const data = { query: "", filter: "all" };
+  let libraryTrigger = null;
+  let libraryScroll = 0;
 
   function create(tag, className, value) {
     const element = document.createElement(tag);
@@ -44,14 +36,13 @@
     control.type = "button";
     control.dataset.catalogFilter = collection.key;
     control.setAttribute("aria-pressed", String(collection.key === data.filter));
-    control.addEventListener("click", () => onClick(collection.key));
+    control.addEventListener("click", () => onClick(collection.key, control));
     return control;
   }
 
-  function titleButton(value, action, icon) {
+  function titleButton(value, icon) {
     const button = create("button", icon ? "app-icon-button" : "app-back");
     button.type = "button";
-    button.dataset.uiAction = action;
     button.setAttribute("aria-label", value);
     button.append(icon ? image(icon, "app-icon") : document.createTextNode("‹"));
     return button;
@@ -64,12 +55,17 @@
     card.dataset.genre = entry.genre;
     const cover = entry.cover
       ? image(entry.cover, "catalog-thumb")
-      : create("span", "catalog-thumb catalog-thumb-placeholder", entry.genre.slice(0, 2));
+      : create("span", "catalog-thumb catalog-thumb-placeholder", entry.title.slice(0, 2));
+    cover.setAttribute("aria-hidden", "true");
     const copy = create("span", "catalog-copy");
+    const category = create("small", "", entry.category);
+    if (entry.title !== entry.genre) {
+      category.append(create("span", "visually-hidden", "，题材：" + entry.genre));
+    }
     copy.append(
-      create("small", "", entry.category || (entry.frequency === "male" ? "男频题材" : "女频题材")),
-      create("strong", "", entry.genre),
-      create("span", "", entry.description),
+      category,
+      create("strong", "", entry.title),
+      create("span", "", entry.teaser),
     );
     const arrow = create("span", "catalog-chevron", "›");
     arrow.setAttribute("aria-hidden", "true");
@@ -80,9 +76,19 @@
   const results = create("section", "screen app-page hidden");
   results.id = "results-screen";
   results.inert = true;
-  const page = create("div", "app-page-content");
-  const header = create("header", "app-header");
-  header.append(titleButton("返回世界库", "library"), create("h1", "", "题材筛选结果"));
+  results.setAttribute("aria-labelledby", "app-results-heading");
+  const page = create("div", "app-page-content catalog-results-content");
+  page.id = "app-results-scroll";
+  const header = create("header", "app-header catalog-detail-header");
+  const back = titleButton("返回世界库");
+  back.addEventListener("click", () => {
+    if (!game.open("world")) return;
+    library.scrollTop = libraryScroll;
+    libraryTrigger?.focus({ preventScroll: true });
+  });
+  const title = create("h1", "", "题材筛选结果");
+  title.id = "app-results-heading";
+  header.append(back, title);
 
   const form = create("form", "app-search");
   form.setAttribute("role", "search");
@@ -98,13 +104,34 @@
     data.query = input.value.trim();
     renderResults();
   });
+  input.addEventListener("input", () => {
+    if (input.value || !data.query) return;
+    data.query = "";
+    renderResults();
+  });
 
   const resultFilters = create("div", "app-genre-tabs catalog-result-tabs");
+  resultFilters.setAttribute("role", "group");
   resultFilters.setAttribute("aria-label", "筛选题材");
   const resultCount = create("p", "catalog-count");
   resultCount.setAttribute("role", "status");
   const resultList = create("div", "catalog-stack");
-  const empty = create("p", "catalog-empty", "没有找到符合条件的题材，试试另一个关键词。");
+  const empty = create("div", "catalog-empty");
+  empty.append(
+    create("strong", "", "没有匹配的世界"),
+    create("p", "", "换个关键词，或清除筛选查看全部题材。"),
+  );
+  const resultLead = create("div", "catalog-result-lead");
+  const reset = create("button", "catalog-reset", "清除筛选");
+  reset.type = "button";
+  reset.addEventListener("click", () => {
+    data.filter = "all";
+    data.query = "";
+    input.value = "";
+    renderResults();
+    resultFilters.querySelector('[data-catalog-filter="all"]').focus({ preventScroll: true });
+  });
+  resultLead.append(create("h2", "catalog-heading", "匹配的世界"), reset);
   function filterResults(key) {
     data.filter = key;
     data.query = input.value.trim();
@@ -112,7 +139,10 @@
   }
   resultFilters.append(...collections.slice(0, 4).map((entry) => chip(entry, filterResults)));
   const frequency = create("details", "catalog-frequency");
+  const frequencyLabel = create("summary", "", "更多筛选");
   const frequencyFilters = create("div", "app-genre-tabs");
+  frequencyFilters.setAttribute("role", "group");
+  frequencyFilters.setAttribute("aria-label", "按阅读分区筛选");
   frequencyFilters.append(...collections.slice(4).map((entry) => chip(entry, filterResults)));
   const random = create("button", "ghost", "随机世界");
   random.type = "button";
@@ -120,51 +150,59 @@
     const cards = [...resultList.querySelectorAll(".catalog-card")];
     if (cards.length) cards[Math.floor(Math.random() * cards.length)].click();
   });
-  frequency.append(create("summary", "", "更多筛选"), frequencyFilters, random);
-  page.append(header, form, resultFilters, create("h2", "catalog-heading", "匹配的世界"), resultCount, resultList, empty, frequency);
-  results.append(page);
+  frequency.append(frequencyLabel, frequencyFilters, random);
+  page.append(form, resultFilters, frequency, resultLead, resultCount, resultList, empty);
+  results.append(header, page);
   main.append(results);
 
   function renderResults() {
     const group = collections.find((item) => item.key === data.filter);
-    const query = data.query.toLocaleLowerCase();
+    const terms = data.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
     const matches = catalog.filter((item) => {
-      const inGroup = group.key === "all" || ((group.genres || []).includes(item.genre)) || group.key === item.frequency;
-      const hasQuery = !query || [item.genre, item.description, item.category].join(" ").toLocaleLowerCase().includes(query);
+      const inGroup = group.key === "all" || group.genres?.includes(item.genre) || group.key === item.frequency;
+      const description = [item.title, item.genre, item.teaser, item.category, item.keywords].join(" ").toLocaleLowerCase();
+      const hasQuery = terms.every((term) => description.includes(term));
       return inGroup && hasQuery;
     });
-    resultCount.textContent = "共 " + matches.length + " 个题材";
+    resultCount.textContent = "共 " + matches.length + " 个世界";
     resultList.replaceChildren(...matches.map(worldCard));
+    resultList.hidden = matches.length === 0;
     empty.hidden = matches.length > 0;
+    reset.hidden = !data.query && data.filter === "all";
     random.disabled = matches.length === 0;
+    frequencyLabel.textContent = group.key === "male" || group.key === "female" ? "更多筛选 · " + group.label : "更多筛选";
     for (const control of [...resultFilters.children, ...frequencyFilters.children]) {
       control.setAttribute("aria-pressed", String(control.dataset.catalogFilter === data.filter));
     }
   }
 
-  function openResults(filter, query = "") {
+  function openResults(filter, query, trigger, showMore = false) {
     data.filter = filter;
     data.query = query;
     input.value = query;
+    libraryTrigger = trigger;
+    libraryScroll = library.scrollTop;
+    frequency.open = showMore;
     renderResults();
-    game.open("results");
+    if (game.open("results")) page.scrollTop = 0;
   }
 
   const libraryForm = document.getElementById("app-library-search");
   const libraryQuery = document.getElementById("app-world-query");
   libraryForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    openResults("all", libraryQuery.value.trim());
+    openResults("all", libraryQuery.value.trim(), libraryQuery);
   });
-  const viewAll = titleButton("查看全部题材", "library", "library_filter.png");
-  viewAll.removeAttribute("data-ui-action");
+  const viewAll = titleButton("打开筛选", "library_filter.png");
   viewAll.classList.add("catalog-view-all");
-  viewAll.addEventListener("click", () => openResults("all"));
+  viewAll.addEventListener("click", () => openResults("all", libraryQuery.value.trim(), viewAll, true));
   library.querySelector(".app-header").append(viewAll);
 
   const libraryFilters = library.querySelector(".app-genre-tabs");
   libraryFilters.classList.add("catalog-feature-tabs");
-  libraryFilters.replaceChildren(...collections.slice(0, 4).map((entry) => chip(entry, openResults)));
+  libraryFilters.replaceChildren(...collections.slice(0, 4).map((entry) => chip(entry, (key, trigger) => {
+    openResults(key, libraryQuery.value.trim(), trigger);
+  })));
 
   const recommended = create("div", "catalog-recommended");
   const heading = create("h2", "catalog-heading", "推荐世界");
@@ -184,8 +222,4 @@
       create("span", "catalog-chevron", "›"),
     );
   }
-
-  document.addEventListener("yijie:screen", (event) => {
-    if (event.detail.name === "results") renderResults();
-  });
 })();

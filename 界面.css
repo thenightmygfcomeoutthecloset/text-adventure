@@ -359,7 +359,8 @@ body[data-app-screen="world"] #world-screen {
 }
 #profile-screen .auth-section { max-width: 100%; }
 #profile-screen .auth-status { flex-wrap: wrap; justify-content: flex-start; }
-#profile-screen .auth-status button { min-height: 39px; margin-left: 0; }
+#profile-screen .auth-status button { min-height: 44px; margin-left: 0; }
+#profile-screen #auth-user-email { flex: 1 1 100%; min-width: 0; text-align: start; }
 #toast { background: var(--text-bright); color: var(--bg-panel); border-color: var(--text-bright); }
 #toast.error { background: var(--danger); border-color: var(--danger); color: var(--bg-panel); }
 
@@ -421,36 +422,126 @@ html, body { width: 100%; max-width: 100%; overflow: hidden; }
 }
 .app-launch-title { margin-top: 16px; }
 .app-launch-title h1 { font-size: 34px; }
-.app-launch-cover { height: clamp(206px, 45dvh, 360px); }
-.app-launch .app-text-button { min-height: 30px; }
-.app-launch .version-tag { margin-top: -10px; }
-#home-screen .app-hero { min-height: 239px; align-items: center; }
-#home-screen .app-hero h2 { font-size: 29px; }
-#home-screen .app-world-tile img { height: 79px; }
-#home-screen .app-progress .app-list-row { min-height: 67px; }
+.app-launch-cover { height: clamp(186px, 42dvh, 360px); }
+.app-launch .app-text-button { min-height: 44px; }
+#home-screen .app-page-content { gap: 16px; padding-top: max(20px, env(safe-area-inset-top)); }
+#home-screen .app-header { min-height: 52px; }
+#home-screen .app-hero {
+  min-height: 208px;
+  max-height: 264px;
+  aspect-ratio: 4 / 3;
+  align-items: center;
+}
+#home-screen .app-hero::before {
+  background: linear-gradient(90deg, rgb(8 24 17 / .84), rgb(8 24 17 / .72) 58%, rgb(8 24 17 / .30));
+}
+#home-screen .app-hero h2 { font-size: clamp(26px, 8.5vw, 32px); margin-block: 8px 16px; }
+#home-screen .app-hero .app-primary { min-height: 44px; }
+#home-screen .app-hero .app-primary:hover { background: var(--app-pale); border-color: var(--app-pale); }
+#home-screen .app-hero .app-primary:focus-visible { outline-color: var(--bg-panel); }
+.app-home-section { display: grid; gap: 4px; min-width: 0; }
+#home-screen .app-section-title { align-items: center; }
+#home-screen .app-section-title .app-text-button { min-height: 44px; padding-inline: 2px; }
+#home-screen .app-world-tile img { height: auto; aspect-ratio: 1.94; }
+#home-screen .app-world-tile strong { font-size: 14px; }
+#home-screen .app-progress .app-list-row { min-height: 67px; padding: 8px; }
 #home-screen .app-progress .app-row-thumb { width: 58px; height: 50px; }
+#home-screen .app-progress small { font-weight: 400; }
+.app-home-empty {
+  padding: 12px;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.app-home-empty strong { display: block; color: var(--text-bright); font-size: 14px; }
+.app-home-empty p { margin-top: 2px; }
 .app-archive-hero { min-height: 185px; }
 .app-archive-hero h2 { font-size: 29px; }
 .app-archive-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.app-archive-actions button:disabled { opacity: .63; }
+#app-archive-new { display: grid; gap: 8px; }
 .app-save-notice { background: var(--app-pale); padding: 16px; border: 0; }
 .app-save-notice p { font-size: 13px; color: var(--text-dim); margin-top: 3px; }
 .app-manage-slots { width: 100%; min-height: 45px; }
-#save-detail-screen .app-page-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
+#save-detail-screen {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  padding-top: max(4px, env(safe-area-inset-top));
+  overflow: hidden;
 }
-#save-detail-screen .app-world-cover { height: 152px; flex: none; }
-#save-detail-screen .app-detail-actions { margin-top: auto; padding-top: 12px; }
+.app-save-detail-header {
+  padding-inline: var(--app-gutter);
+  border-bottom: 1px solid var(--border-light);
+}
+.app-save-detail-header .app-back { width: 44px; }
+.app-save-detail-scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  padding: 16px var(--app-gutter) 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 12px;
+}
+#save-detail-screen .app-world-cover { height: 152px; }
+#save-detail-screen .app-detail-actions {
+  padding: 12px var(--app-gutter) max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-light);
+  background: var(--bg);
+}
+#save-detail-screen .app-detail-actions button { min-height: 48px; }
 #app-save-event p { margin-top: 6px; }
-#app-account-settings > summary {
+#app-save-preview { overflow-wrap: anywhere; }
+#profile-screen .app-settings-details { padding-block: 0; }
+#profile-screen .app-settings-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
   cursor: pointer;
   color: var(--text-bright);
   font-weight: 700;
-  padding: 4px 0 6px;
+  list-style: none;
 }
+#profile-screen .app-settings-details > summary::-webkit-details-marker { display: none; }
+#profile-screen .app-settings-details > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: translateY(-2px) rotate(45deg);
+  margin-inline-end: 4px;
+}
+#profile-screen .app-settings-details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.app-reading-sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-bottom: 12px; }
+.app-reading-sizes button {
+  min-height: 44px;
+  background: var(--bg-panel);
+  color: var(--text-bright);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: 600 13px/1.4 var(--font-ui);
+  cursor: pointer;
+}
+.app-reading-sizes button[aria-pressed="true"] { background: var(--app-pale); border-color: var(--accent); font-weight: 750; }
+#profile-screen .app-account-controls > :last-child { margin-bottom: 12px; }
+#profile-screen #hosted-model-status { margin-bottom: 8px; }
 #profile-screen .app-account-card { padding: 16px; }
+#profile-screen #app-favorite-count { margin-inline-start: 0; font-size: 12px; font-weight: 500; }
+.app-save-copy .app-save-meta { font-weight: 400; }
+#app-favorites-total { color: var(--text-dim); font-size: 13px; }
+#app-favorite-list .app-list-row { min-height: 76px; padding: 8px; }
+#app-favorite-list .app-favorite-cover { width: 56px; height: 56px; }
+.app-favorite-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--app-pale);
+  font-size: 12px;
+}
+.app-favorite-teaser { line-height: 1.45; }
 
 #char-screen {
   display: grid;

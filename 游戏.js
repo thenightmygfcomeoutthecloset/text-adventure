@@ -1316,7 +1316,6 @@ function showScreen(name) {
 
   if (name === 'game') {
     updateStatsBar();
-    document.getElementById('command-input').focus({ preventScroll: true });
     // Scroll-aware stats bar: hide when reading, show when scrolling up
     var narrativeArea = document.getElementById('narrative-area');
     var statsBar = document.getElementById('stats-bar');
@@ -1854,9 +1853,6 @@ async function startNewGame() {
   setGameInputEnabled(false);
   showScreen('game');
 
-  const narrativeArea = document.getElementById('narrative-area');
-  narrativeArea.innerHTML = '<div class="world-thinking"><span>世界正在生成</span><div class="dots"><span></span><span></span><span></span></div></div>';
-
   const systemPrompt = buildSystemPrompt();
   const charDesc = buildCharacterDescription();
   const framework = getPlotFramework(state.worldGenre);
@@ -1882,28 +1878,44 @@ async function startNewGame() {
     { role: 'system', content: systemPrompt },
     { role: 'user', content: initMessage },
   ];
+  return generateOpening();
+}
 
+async function generateOpening() {
+  if (state.screen !== 'game' || !state.gameStarted || state.fullHistory.length) return;
+  const narrativeArea = document.getElementById('narrative-area');
+  if (narrativeArea.querySelector('#thinking-indicator, .streaming-cursor')) return;
+  setGameInputEnabled(false);
+  narrativeArea.closest('.reader-page-body')?.scrollTo(0, 0);
+  narrativeArea.innerHTML = '<div id="thinking-indicator" class="world-thinking"><span>正在生成开场剧情</span><div class="dots" aria-hidden="true"><span></span><span></span><span></span></div></div>';
   const suggestBtn = document.getElementById('btn-suggest');
-  const daredevilBtn = document.getElementById('btn-daredevil');
-  if (suggestBtn) { suggestBtn.disabled = true; suggestBtn.textContent = '⏳ 世界生成中……'; }
-  if (daredevilBtn) daredevilBtn.disabled = true;
+  if (suggestBtn) suggestBtn.textContent = '⏳ 世界生成中……';
 
   try {
-    const response = await callAPI(state.apiHistory, (chunk) => {
-      // Streaming not needed for first message but we support it
+    const responseEl = createStreamingResponseElement();
+    const response = await callAPI(state.apiHistory, (partial) => {
+      if (updateStreamingResponse(responseEl, partial)) removeThinkingIndicator();
     });
     state.apiHistory.push({ role: 'assistant', content: response });
-    state.fullHistory.push({ role: 'world', content: stripAnnotations(response) });
+    const opening = stripAnnotations(response);
+    state.fullHistory.push({ role: 'world', content: opening });
 
     // Extract location from first response
     updateGameStateFromResponse(response);
     state.worldMemory = summarizeForMemory(response);
 
-    renderFullHistory();
+    removeThinkingIndicator();
+    finalizeStreamingResponse(responseEl, opening);
+    updateStatsBar();
     saveState();
   } catch (err) {
+    const available = await serverModelAvailability;
     const errorText = available === true ? err.message : '请检查 API 密钥或网络连接。';
-    narrativeArea.innerHTML = `<div class="narrative-entry"><div class="world-response" style="color:#c47a7a;">世界之门暂时无法打开。${escapeHtml(errorText)}</div></div>`;
+    narrativeArea.innerHTML = `<div class="narrative-error">
+      <p class="narrative-error-msg">开场暂未生成。${escapeHtml(errorText)}</p>
+      <button type="button" class="narrative-error-retry" onclick="generateOpening()">重试开场</button>
+    </div>`;
+    narrativeArea.querySelector('.narrative-error-retry').focus({ preventScroll: true });
     console.error(err);
   }
 
@@ -1936,7 +1948,6 @@ async function continueGame(preferredSource) {
   showScreen('game');
   renderFullHistory();
   resetSuggestions();
-  document.getElementById('command-input').focus({ preventScroll: true });
 }
 
 // ═══════════════════ SYSTEM PROMPT ═══════════════════
@@ -2377,9 +2388,8 @@ function setGameInputEnabled(enabled) {
 // ═══════════════════ GAME LOOP ═══════════════════
 async function sendCommand() {
   const input = document.getElementById('command-input');
-  const btn = document.getElementById('btn-send');
   const command = input.value.trim();
-  if (!command || state.screen !== 'game') return;
+  if (!command || input.disabled || state.screen !== 'game' || !state.fullHistory.length) return;
 
   input.value = '';
   // Record to input history (deduped, max 20)
@@ -2402,9 +2412,7 @@ async function sendCommand() {
   if (isRiskyAction(command)) {
     const actionType = classifyActionType(command);
     rollResult = rollCheck(actionType);
-    const sign = rollResult.modifier >= 0 ? '+' : '';
-    const rollText = `🎲 命运判定：${rollResult.d20} / 20${rollResult.modifier !== 0 ? ` (${sign}${rollResult.modifier})` : ''}，${DICE_TIER_NAMES[rollResult.tier]}`;
-    appendRollResult(rollText, rollResult.tier).classList.add('api-pending');
+    appendRollResult(formatDiceRoll(rollResult), rollResult.tier).classList.add('api-pending');
     var diceInstruction = '';
     if (rollResult.tier === 'critFail') {
       diceInstruction = '【🎲 大失败 (1/20)】这次行动必须以灾难性方式失败——不只是失败，而是产生严重的连锁后果：受伤、暴露、失去重要物品、触怒关键NPC、或引发不可逆的剧情转折。不可轻描淡写，不可用"险些"缓和。后果必须真实落地。';
@@ -2428,14 +2436,14 @@ async function sendCommand() {
 
   // Show player action in narrative
   appendPlayerAction(command).classList.add('api-pending');
-  state.fullHistory.push({ role: 'player', content: command });
+  state.fullHistory.push({ role: 'player', content: command, ...(rollResult && { roll: rollResult }) });
   _lastFailedCommand = command;
 
   // Show thinking indicator
   const narrativeArea = document.getElementById('narrative-area');
   const thinkingEl = document.createElement('div');
   thinkingEl.className = 'world-thinking';
-  thinkingEl.innerHTML = '<div class="dots"><span></span><span></span><span></span></div>';
+  thinkingEl.innerHTML = '<span>正在生成后续剧情</span><div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>';
   thinkingEl.id = 'thinking-indicator';
   narrativeArea.appendChild(thinkingEl);
   scrollToBottom();
@@ -2448,20 +2456,21 @@ async function sendCommand() {
   const systemPrompt = buildSystemPrompt();
   const apiMessages = buildApiMessages(systemPrompt, aiCommand);
 
+  const responseEl = createStreamingResponseElement();
   try {
-    let streamedContent = '';
-    const responseEl = createStreamingResponseElement();
-
     const response = await callWithRetry(() => callAPI(apiMessages, (partial) => {
-      streamedContent = partial;
-      updateStreamingResponse(responseEl, partial);
-      scrollToBottom();
+      const reader = narrativeArea.closest('.reader-page-body');
+      const following = !reader || narrativeArea.getBoundingClientRect().bottom - reader.getBoundingClientRect().bottom < 80;
+      if (updateStreamingResponse(responseEl, partial)) removeThinkingIndicator();
+      if (following) scrollToBottom();
     }));
 
     // Finalize — strip relationship annotations from displayed text
     const cleanResponse = stripAnnotations(response);
     finalizeStreamingResponse(responseEl, cleanResponse);
     removeThinkingIndicator();
+    narrativeArea.querySelectorAll('.api-pending').forEach(entry => entry.classList.remove('api-pending'));
+    _lastFailedCommand = null;
 
     state.apiHistory = apiMessages;
     state.apiHistory.push({ role: 'assistant', content: response }); // keep annotations for AI context
@@ -2498,6 +2507,7 @@ async function sendCommand() {
     saveState();
   } catch (err) {
     removeThinkingIndicator();
+    responseEl.parentElement.remove();
 
     const errEl = document.createElement('div');
     errEl.className = 'narrative-error';
@@ -2519,7 +2529,6 @@ async function sendCommand() {
   }
 
   setGameInputEnabled(true);
-  input.focus();
 }
 
 function retryLastCommand() {
@@ -2727,9 +2736,6 @@ async function loadLastSave() {
     renderFullHistory();
     resetSuggestions();
     updateStatsBar();
-    if (document.getElementById('command-input')) {
-      document.getElementById('command-input').focus({ preventScroll: true });
-    }
   } else {
     toast('没有找到有效存档或角色已终结', 'error');
     showScreen('title');
@@ -2764,13 +2770,18 @@ function appendPlayerAction(command) {
   return entry;
 }
 
-function appendRollResult(text, tier) {
+function formatDiceRoll({ d20, modifier, tier }) {
+  const bonus = modifier ? ` (${modifier > 0 ? '+' : ''}${modifier})` : '';
+  return `🎲 命运判定：${d20} / 20${bonus}，${DICE_TIER_NAMES[tier]}`;
+}
+
+function appendRollResult(text, tier, scroll = true) {
   const entry = document.createElement('div');
   entry.className = 'narrative-entry';
   const tierClass = tier === 'critFail' || tier === 'fail' ? 'roll-fail' : tier === 'critSuccess' || tier === 'greatSuccess' ? 'roll-success' : 'roll-neutral';
   entry.innerHTML = `<div class="dice-roll ${tierClass}">${escapeHtml(text)}</div>`;
   document.getElementById('narrative-area').appendChild(entry);
-  scrollToBottom();
+  if (scroll) scrollToBottom();
   return entry;
 }
 
@@ -2783,7 +2794,9 @@ function createStreamingResponseElement() {
 }
 
 function updateStreamingResponse(el, text) {
-  el.textContent = text;
+  const readable = stripAnnotations(text).replace(/\[[^\]\n]*$/, '').trimEnd();
+  el.textContent = readable;
+  return Boolean(readable);
 }
 
 function finalizeStreamingResponse(el, text) {
@@ -2816,6 +2829,9 @@ function renderFullHistory() {
   area.innerHTML = '';
   state.fullHistory.forEach(entry => {
     if (entry.role === 'player') {
+      if (entry.roll && DICE_TIER_NAMES[entry.roll.tier]) {
+        appendRollResult(formatDiceRoll(entry.roll), entry.roll.tier, false);
+      }
       const el = document.createElement('div');
       el.className = 'narrative-entry';
       el.innerHTML = `<div class="player-action">▸ ${escapeHtml(entry.content)}</div>`;
@@ -2840,6 +2856,12 @@ function scrollToBottom() {
   requestAnimationFrame(function () {
     var area = document.getElementById('narrative-area');
     if (!area) return;
+    const reader = area.closest('.reader-page-body');
+    if (reader) {
+      const offset = area.getBoundingClientRect().bottom - reader.getBoundingClientRect().bottom;
+      if (offset > 0) reader.scrollTop += offset + 12;
+      return;
+    }
     area.scrollTop = area.scrollHeight;
     var lastNode = area.lastElementChild;
     if (lastNode) lastNode.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -3705,9 +3727,6 @@ async function loadSlot(n, preferredSource) {
     renderFullHistory();
     resetSuggestions();
     updateStatsBar();
-    if (document.getElementById('command-input')) {
-      document.getElementById('command-input').focus({ preventScroll: true });
-    }
     if (source === 'cloud') toast('已从云端读取槽位 ' + slotNum);
     else toast('已读取本地槽位 ' + slotNum);
   } catch(e) {
@@ -4004,6 +4023,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   btnSend.addEventListener('click', sendCommand);
   cmdInput.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       sendCommand();

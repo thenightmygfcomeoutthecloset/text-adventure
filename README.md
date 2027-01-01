@@ -1,12 +1,18 @@
 # 异界卷 · 文字冒险
 
-> 当前版本：v0.8.4「角色创建」
+> 当前版本：v0.8.5「探索与阅读」
 > 线上体验（Vercel）：https://yijiejuan.vercel.app/
 > 静态旧版（GitHub Pages）：https://thenightmygfcomeoutthecloset.github.io/text-adventure/
 
 自由文字冒险游戏。AI 叙事引擎由 DeepSeek API 驱动，支持 Supabase 账号跨端同步存档与游客本机存档。
 
 ---
+
+## v0.8.5 探索与阅读
+
+- 整理首页首屏和续读状态，统一世界入口、搜索结果和详情中的显示名称。
+- 阅读页独立滚动正文，底部保留行动输入和常用操作。流式生成状态和 D20 回合结算同步进度。
+- 调整探险记录、收藏与存档详情，个人中心可直接设置阅读字号。
 
 ## v0.8.4 角色创建
 

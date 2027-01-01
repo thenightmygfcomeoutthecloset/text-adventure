@@ -1,27 +1,32 @@
 
 /* Reading and the two detail screens follow the mobile handoff. */
+#game-screen {
+  bottom: var(--reader-keyboard-inset, 0px);
+}
 #game-screen .reader-page-body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--app-gutter) max(22px, env(safe-area-inset-bottom));
+  padding: 12px var(--app-gutter) 16px;
+  scroll-padding-block: 12px;
 }
-.reader-page-body .reader-parity-header {
-  position: sticky;
-  top: 0;
+#game-screen .reader-page-body:focus-visible {
+  outline-offset: -2px;
+}
+#game-screen .app-reader-header {
+  position: relative;
   z-index: 3;
-  min-height: calc(55px + max(33px, env(safe-area-inset-top)));
-  margin: 0 calc(var(--app-gutter) * -1) 12px;
-  padding: max(33px, env(safe-area-inset-top)) var(--app-gutter) 0;
-  border-bottom: 0;
+  min-height: calc(52px + max(4px, env(safe-area-inset-top)));
+  padding: max(4px, env(safe-area-inset-top)) var(--app-gutter) 0;
 }
-.reader-parity-header button:first-child { width: 36px; margin-left: -6px; }
-.reader-parity-header h1 { font-size: 24px; }
+#game-screen .app-reader-header button:first-child { margin-left: -8px; }
+#game-screen .app-reader-header h1 { font-size: 18px; }
+#game-screen .app-reader-header h1:focus { outline: none; }
 .reader-chapter {
-  margin-bottom: 12px;
-  padding: 12px 0;
-  border-block: 1px solid var(--border);
+  margin-bottom: 16px;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--border);
 }
 .reader-chapter [data-reader-chapter] {
   color: var(--accent);
@@ -29,9 +34,10 @@
   font-weight: 700;
 }
 .reader-chapter h2 {
-  margin: 5px 0;
-  font: 700 30px/1.25 var(--font-narrative);
+  margin: 4px 0 8px;
+  font: 700 clamp(24px, 7vw, 30px)/1.3 var(--font-narrative);
   color: var(--text-bright);
+  overflow-wrap: anywhere;
 }
 .reader-character-line, .reader-outcome-action {
   color: var(--text-dim);
@@ -42,31 +48,30 @@
   overflow: visible;
 }
 .reader-page-body .narrative-entry {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .reader-page-body .narrative-entry .world-response {
-  letter-spacing: .04em;
+  letter-spacing: .025em;
   line-height: 1.75;
+  overflow-wrap: anywhere;
 }
 .reader-page-body .narrative-entry .world-response p {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
-#game-screen .reader-page-body #input-dock { padding-bottom: 0; background: transparent; }
-.reader-dock-content { display: grid; gap: 8px; }
-.reader-action-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
+.reader-page-body .narrative-entry .world-response p:last-child { margin-bottom: 0; }
+.reader-page-body .world-response.streaming-cursor { white-space: pre-line; }
+.reader-page-body .world-response.streaming-cursor:empty { display: none; }
+.reader-next-actions { display: grid; gap: 8px; }
+.reader-next-actions h2 {
+  font: 750 18px/1.3 var(--font-ui);
+  color: var(--text-bright);
 }
-.reader-action-title h2 { font: 750 18px/1.3 var(--font-ui); color: var(--text-bright); }
-.reader-default-actions, .reader-dock-content #suggestion-buttons {
+.reader-default-actions, .reader-next-actions #suggestion-buttons {
   display: grid;
   gap: 8px;
 }
-.reader-dock-content #suggestion-buttons:empty { display: none; }
-.reader-default-actions button, .reader-dock-content .suggestion-btn {
+.reader-next-actions #suggestion-buttons:empty { display: none; }
+.reader-default-actions button, .reader-next-actions .suggestion-btn {
   width: 100%;
   min-height: 45px;
   border: 1px solid var(--border);
@@ -81,17 +86,24 @@
   cursor: pointer;
 }
 .reader-default-actions .app-primary,
-.reader-dock-content .suggestion-btn:first-child {
+.reader-next-actions .suggestion-btn:first-child {
   color: var(--bg-panel);
   background: var(--accent);
   border-color: var(--accent);
 }
 .reader-default-actions button:hover,
-.reader-dock-content .suggestion-btn:hover {
+.reader-next-actions .suggestion-btn:hover {
   color: var(--text-bright);
   background: var(--app-pale);
 }
-.reader-dock-content #input-area {
+#game-screen #input-dock {
+  display: grid;
+  gap: 2px;
+  padding: 8px var(--app-gutter) max(4px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-light);
+  background: var(--bg);
+}
+#game-screen #input-area {
   display: flex;
   gap: 8px;
   padding: 3px 4px 3px 10px;
@@ -99,29 +111,32 @@
   border-radius: 12px;
   background: var(--bg-panel);
 }
-.reader-dock-content #input-prompt { display: none; }
-.reader-dock-content #command-input {
-  min-height: 34px;
+#game-screen #input-prompt { display: none; }
+#game-screen #command-input {
+  min-height: 44px;
   padding: 5px 2px;
   border: 0;
   border-radius: 6px;
   color: var(--text-bright);
   background: transparent;
-  font: 14px var(--font-ui);
+  font: 16px var(--font-ui);
 }
-.reader-dock-content #command-input::placeholder { font-style: normal; }
-.reader-dock-content #btn-send {
-  min-width: 45px;
-  min-height: 36px;
+#game-screen #input-area:focus-within { border-color: var(--accent); }
+#game-screen #command-input::placeholder { font-style: normal; }
+#game-screen #btn-send {
+  min-width: 48px;
+  min-height: 44px;
   padding: 5px 8px;
   color: var(--text-bright);
   background: var(--app-pale);
   border: 0;
   border-radius: 8px;
-  font: 700 12px var(--font-ui);
+  font: 700 14px var(--font-ui);
 }
-.reader-minor-links { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.reader-minor-links { display: flex; }
 .reader-minor-links button {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 44px;
   color: var(--accent);
   font: 700 13px var(--font-ui);
@@ -131,12 +146,14 @@
   cursor: pointer;
 }
 .reader-minor-links button:hover { background: var(--app-pale); }
+#game-screen.reader-typing .reader-minor-links { display: none; }
 .reader-tools {
+  margin-top: 12px;
   border-top: 1px solid var(--border-light);
   font-size: 12px;
   color: var(--text-dim);
 }
-.reader-tools summary { padding: 8px 0; cursor: pointer; }
+.reader-tools summary { align-content: center; min-height: 44px; cursor: pointer; }
 .reader-tools #stats-bar { border: 1px solid var(--border-light); border-radius: 8px; min-height: 44px; }
 .reader-tools #suggestion-bar { margin-top: 6px; padding: 4px; border: 0; background: transparent; }
 #game-screen .reader-tools #stats-bar.stats-hidden { opacity: 1; max-height: none; min-height: 44px; padding: 8px; }
@@ -193,6 +210,8 @@
   font-size: 12px;
   font-weight: 700;
 }
+.reader-dice-summary[data-tone="failure"] > span { color: var(--danger); }
+.reader-dice-summary[data-tone="success"] > span { color: var(--accent-bright); }
 .reader-outcome-story {
   font: 17px/1.75 var(--font-narrative);
   color: var(--text-bright);
@@ -201,6 +220,24 @@
 }
 .reader-outcome-buttons { margin-top: auto; padding-top: 12px; }
 
-.reader-dock-content #suggestion-buttons:not(.reader-hints-expanded) > button:nth-child(n+3) {
+.reader-next-actions #suggestion-buttons:not(.reader-hints-expanded) > button:nth-child(n+3) {
   display: none;
+}
+
+.reader-page-body .narrative-error-retry { min-height: 44px; }
+
+body:is([data-app-screen="game"], [data-app-screen="reader-character"], [data-app-screen="reader-outcome"]) .achievement-popup {
+  top: auto;
+  bottom: calc(124px + env(safe-area-inset-bottom));
+  right: max(12px, calc((100% - var(--app-width)) / 2 + 12px));
+  transform: translateY(12px);
+  opacity: 0;
+  transition: opacity .2s ease, transform .2s ease;
+}
+body:is([data-app-screen="game"], [data-app-screen="reader-character"], [data-app-screen="reader-outcome"]) .achievement-popup.show {
+  transform: translateY(0);
+  opacity: 1;
+}
+body[data-app-screen="game"]:has(.reader-typing) .achievement-popup {
+  visibility: hidden;
 }

@@ -235,7 +235,10 @@
   const favoritesCache = new Map();
   let detailGenre = "";
   let detailOrigin = "world";
+  let detailTrigger = null;
+  let detailOriginScroll = 0;
   let selectedSave = null;
+  let archiveResume = null;
   let savesOrigin = "archive";
   let saveListRequest = 0;
 
@@ -309,28 +312,74 @@
     renderFavoriteButtons();
   }
 
-  function inspectWorld(genre, origin = "world") {
-    const match = genres.get(genre);
+  const featuredWorlds = {
+    奇幻仙侠: { title: "云海之上", category: "东方仙侠", teaser: "踏上仙途，从宗门、秘境与山野之间走出自己的路。" },
+    赛博朋克: { title: "第七霓虹", category: "赛博科幻", teaser: "霓虹之下，企业、义体与地下组织角力。" },
+    悬疑灵异: { title: "阴阳诡录", category: "悬疑志怪", teaser: "循着日常中的异象，追查夜路上的旧事。" },
+  };
+
+  game.getWorldPresentation = (genre) => {
+    const entry = genres.get(genre);
+    if (!entry) return undefined;
+    return {
+      genre,
+      title: genre,
+      category: entry.group === "male" ? "男频题材" : "女频题材",
+      frequency: entry.group,
+      keywords: entry.description.replaceAll("·", "、"),
+      teaser: entry.description.replaceAll("·", "、"),
+      cover: images[genre],
+      summary: summaries[genre] || entry.description.replaceAll("·", "、"),
+      ...featuredWorlds[genre],
+    };
+  };
+
+  function inspectWorld(genre, origin = "world", trigger = null) {
+    const match = game.getWorldPresentation(genre);
     if (!match) return;
     detailGenre = genre;
     detailOrigin = origin;
-    byId("app-world-detail-label").textContent = match.group === "male" ? "男频题材" : "女频题材";
-    byId("app-world-detail-title").textContent = genre;
-    byId("app-world-detail-summary").textContent = summaries[genre] || match.description.replaceAll("·", "、");
+    detailTrigger = trigger;
+    detailOriginScroll = byId(origin === "results" ? "app-results-scroll" : origin + "-screen")?.scrollTop || 0;
+    byId("app-world-detail-label").textContent = match.category;
+    byId("app-world-detail-title").textContent = match.title;
+    byId("app-world-detail-summary").textContent = match.summary;
     renderCover("app-world-detail-cover", genre);
     renderFavoriteButtons();
-    game.open("world-detail");
+    if (game.open("world-detail")) byId("app-world-detail-scroll").scrollTop = 0;
+  }
+
+  function backFromWorldDetail() {
+    if (!game.open(detailOrigin)) return;
+    const previous = byId(detailOrigin + "-screen");
+    const scroller = detailOrigin === "results" ? byId("app-results-scroll") : previous;
+    scroller.scrollTop = detailOriginScroll;
+    const trigger = detailTrigger?.isConnected
+      ? detailTrigger
+      : [...previous.querySelectorAll('[data-ui-action="inspect-world"]')].find((card) => card.dataset.genre === detailGenre);
+    trigger?.focus({ preventScroll: true });
   }
 
   function renderFavorites() {
     const container = byId("app-favorite-list");
     const items = [...favorites()].map((genre) => {
+      const world = game.getWorldPresentation(genre);
       const control = action("", "inspect-world", "app-list-row");
       control.dataset.genre = genre;
-      if (images[genre]) control.append(readImage(images[genre], "app-row-thumb"));
-      control.append(create("span", "", genre), create("span", "app-chevron", "›"));
+      const cover = world.cover
+        ? readImage(world.cover, "app-row-thumb app-favorite-cover")
+        : create("span", "app-row-thumb app-favorite-cover app-favorite-placeholder", genre.slice(0, 2));
+      cover.setAttribute("aria-hidden", "true");
+      const copy = create("span", "app-save-copy");
+      copy.append(create("small", "app-favorite-kind", world.category), create("strong", "", world.title));
+      if (world.teaser) copy.append(create("small", "app-favorite-teaser", world.teaser));
+      const chevron = create("span", "app-chevron", "›");
+      chevron.setAttribute("aria-hidden", "true");
+      control.append(cover, copy, chevron);
       return control;
     });
+    byId("app-favorites-heading").hidden = !items.length;
+    byId("app-favorites-total").textContent = String(items.length);
     if (!items.length) {
       const empty = create("div", "app-card app-empty");
       empty.append(create("p", "", "还没有收藏的世界。"), action("去世界库", "library", "ghost"));
@@ -340,20 +389,16 @@
   }
 
   function saveTitle(info) {
-    return info?.worldName || info?.worldGenre || "未命名冒险";
+    if (!info) return "未命名冒险";
+    if (info.worldName && info.worldName !== info.worldGenre) return info.worldName;
+    return game.getWorldPresentation(info.worldGenre)?.title || info.worldGenre || "未命名冒险";
   }
 
   function saveLine(info) {
     const pieces = [];
     if (info.playerName) pieces.push(info.playerName);
     if (Number.isInteger(info.turnCount)) pieces.push("第 " + info.turnCount + " 回合");
-    if (info.savedAt) {
-      const date = new Date(info.savedAt);
-      if (!Number.isNaN(date.valueOf())) pieces.push(new Intl.DateTimeFormat("zh-CN", {
-        month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
-      }).format(date));
-    }
-    return pieces.join(" / ");
+    return pieces.join(" · ");
   }
 
   function saveCard(info, target) {
@@ -363,40 +408,64 @@
     control.append(readImage(filename, "app-row-thumb"));
     const copy = create("span", "app-save-copy");
     copy.append(create("strong", "", saveTitle(info)));
-    const label = target === "open-save" ? (info.slot === AUTO_SAVE_SLOT ? "自动存档" : "槽位 " + info.slot) : "";
-    const line = [label, saveLine(info)].filter(Boolean).join(" / ");
+    const line = saveLine(info);
     if (line) copy.append(create("small", "", line));
-    control.append(copy, create("span", "app-chevron", "›"));
+    if (target === "open-save") {
+      const source = info.slot === AUTO_SAVE_SLOT ? "自动存档" : "手动存档 " + info.slot;
+      const time = formatSaveTimeShort(info.savedAt);
+      copy.append(create("small", "app-save-meta", [source, time].filter(Boolean).join(" · ")));
+    }
+    const chevron = create("span", "app-chevron", "›");
+    chevron.setAttribute("aria-hidden", "true");
+    control.append(copy, chevron);
     return control;
   }
 
   function fillHome(overview) {
     const main = document.querySelector('[data-ui-overview="home"]');
     const resume = overview.active || overview.recent;
+    let record;
     if (resume) {
-      main.replaceChildren(saveCard(resume, "continue"));
-    } else {
-      const record = action("", overview.hasCloud ? "saves" : "library", "app-list-row app-save-row");
-      record.append(readImage("world_cloud.jpg", "app-row-thumb"));
+      record = saveCard(resume, "continue");
+      const details = record.querySelector("small");
+      record.setAttribute("aria-label", ["继续阅读", saveTitle(resume), details?.textContent].filter(Boolean).join("，"));
+    } else if (overview.hasCloud) {
+      record = action("", "saves", "app-list-row app-save-row");
       const copy = create("span", "app-save-copy");
-      copy.append(create("strong", "", overview.hasCloud ? "查看云端存档" : "暂无续读进度"));
-      copy.append(create("small", "", overview.hasCloud ? "一起查看本机与云端存档" : "选择世界，开启第一段故事"));
+      copy.append(create("strong", "", "查看云端存档"));
+      copy.append(create("small", "", "可继续在其他设备保存的冒险"));
       record.append(copy, create("span", "app-chevron", "›"));
+    } else {
+      record = create("div", "app-home-empty");
+      record.append(create("strong", "", "暂无续读进度"));
+      record.append(create("p", "", "开始冒险后，最近的进度会出现在这里。"));
+    }
+    record.querySelector(".app-chevron")?.setAttribute("aria-hidden", "true");
+    if (!main.firstElementChild?.isEqualNode(record)) {
+      const restoreFocus = main.contains(document.activeElement);
       main.replaceChildren(record);
+      if (restoreFocus) {
+        (record instanceof HTMLButtonElement ? record : main.parentElement.querySelector("button"))?.focus({ preventScroll: true });
+      }
     }
   }
 
   function archiveHero(resume) {
-    byId("app-archive-title").textContent = resume ? saveTitle(resume) : "我的冒险";
+    archiveResume = resume || null;
+    byId("app-archive-kicker").hidden = !resume;
+    byId("app-archive-title").textContent = resume ? saveTitle(resume) : "还没有冒险记录";
     const picture = byId("archive-screen").querySelector(".app-archive-hero img");
     picture.src = "assets/ui/" + (images[resume?.worldGenre] || "world_cloud.jpg");
-    byId("app-archive-subtitle").textContent = resume ? saveLine(resume) || "继续你的故事" : "已保存的冒险会显示在这里。";
-    const button = byId("btn-continue");
-    button.style.display = "";
-    button.disabled = !resume;
-    button.classList.toggle("app-primary", !!resume);
-    button.classList.toggle("ghost", !resume);
-    byId("btn-load-slot").style.display = "";
+    byId("app-archive-subtitle").textContent = resume ? saveLine(resume) || "继续你的故事" : "从世界库选一个题材，创建你的角色。";
+    byId("app-archive-resume").hidden = !resume;
+    byId("app-archive-start").hidden = Boolean(resume);
+    byId("app-archive-new").hidden = !resume;
+  }
+
+  function resumeArchive() {
+    if (!archiveResume) return;
+    if (archiveResume.slot === undefined) return game.continueAdventure();
+    return game.loadSave(archiveResume.slot, archiveResume.source);
   }
 
   async function renderSaves(overview, name) {
@@ -410,13 +479,14 @@
     try {
       const items = await game.listSaves();
       if (request !== saveListRequest || document.body.dataset.appScreen !== name) return;
-      if (isPreview && !resume) archiveHero(items.find((item) => item.slot === AUTO_SAVE_SLOT));
+      if (isPreview) archiveHero(overview.active || items.find((item) => item.slot === AUTO_SAVE_SLOT) || items[0]);
       const rows = (isPreview ? items.slice(0, 1) : items).map((item) => saveCard(item, "open-save"));
-      container.replaceChildren(...(rows.length ? rows : [create("p", "app-card app-empty", "还没有已保存的冒险。")]));
+      const empty = isPreview ? "开始冒险后，最近的存档会显示在这里。" : "还没有存档，开始冒险后会自动记录进度。";
+      container.replaceChildren(...(rows.length ? rows : [create("p", "app-card app-empty", empty)]));
     } catch (error) {
       if (request !== saveListRequest || document.body.dataset.appScreen !== name) return;
       const row = create("div", "app-card app-empty");
-      row.append(create("p", "", "暂时无法读取存档。"), action("打开存档管理", "manage-saves", "ghost"));
+      row.append(create("p", "", "暂时无法读取存档。"), action("重新读取", "retry-saves", "ghost"));
       container.replaceChildren(row);
     }
   }
@@ -456,6 +526,13 @@
       return row;
     }));
     game.open("save-detail");
+    byId("save-detail-screen").querySelector(".app-save-detail-scroll").scrollTop = 0;
+  }
+
+  function syncReadingSizes() {
+    byId("app-reading-settings").querySelectorAll("[data-size]").forEach((control) => {
+      control.setAttribute("aria-pressed", String(Number(control.dataset.size) === _fontSizeIdx));
+    });
   }
 
   const identityDescriptions = {
@@ -499,7 +576,7 @@
   function renderCharacterQuick() {
     const genre = state.worldGenre;
     const section = characterIdentitySection(genre);
-    byId("app-character-world").textContent = genre;
+    byId("app-character-world").textContent = game.getWorldPresentation(genre)?.title || genre;
     byId("app-character-question").textContent = section ? "你以谁的身份入局？" : "你的角色叫什么？";
     byId("app-character-lede").textContent = section
       ? "身份决定角色的出身，也会带进开场故事。"
@@ -586,6 +663,7 @@
     if (name === "profile") {
       byId("app-profile-name").textContent = overview.user?.name || "行者";
       byId("app-profile-status").textContent = overview.user?.type === "cloud" ? "已登录云端账户" : "游客与本机存档";
+      syncReadingSizes();
     }
     renderFavoriteButtons();
   }
@@ -611,7 +689,7 @@
       if (genres.has(genre) || ["穿越小说", "自定义"].includes(genre)) {
         event.preventDefault();
         event.stopPropagation();
-        if (genres.has(genre)) inspectWorld(genre);
+        if (genres.has(genre)) inspectWorld(genre, "world", direct);
         else game.selectCustomGenre(genre);
         return;
       }
@@ -639,9 +717,10 @@
         if (draft && byId("world-screen").dataset.custom) showScreen("world");
         else game.open(detailGenre ? "world-detail" : "world");
       },
-      "back-world-detail": () => game.open(detailOrigin),
+      "back-world-detail": backFromWorldDetail,
       "manage-saves": () => showSaveManager(),
-      "inspect-world": () => inspectWorld(control.dataset.genre, name),
+      "retry-saves": () => void renderSaves(game.getOverview(), name),
+      "inspect-world": () => inspectWorld(control.dataset.genre, name, control),
       "choose-world": () => game.selectGenre(detailGenre),
       "open-save": () => void inspectSave(Number(control.dataset.slot)),
       "read-save": () => {
@@ -649,6 +728,12 @@
         else game.open("archive");
       },
       "save-model-key": () => game.saveApiKey(),
+      "resume-archive": resumeArchive,
+      "reading-size": () => {
+        const size = Number(control.dataset.size);
+        if (size !== _fontSizeIdx) changeFontSize(size - _fontSizeIdx);
+        syncReadingSizes();
+      },
       continue: () => game.continueAdventure(),
       favorite: toggleFavorite,
       inventory: () => showInventory(),
